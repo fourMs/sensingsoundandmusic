@@ -1,5 +1,16 @@
 # TODO
 
+## Done 2026-12-03
+
+- New app `book/apps/body-tracker/`: MediaPipe Pose Landmarker (tasks-vision 1.1.1, lite model
+  5.8 MB) on the webcam or a local video file, with spatial (trails), temporal (speed or height)
+  and spatiotemporal (posegram) views and CSV export. Linked from the markerless section and the
+  Explore box of `the-body.ipynb` (exercise `exercise-body-tracker`) and from the intro's app list.
+  The HTML build passes; a headless Chromium test found the dancer in 30 of 30 frames of
+  `dancer.avi`. The book ships no example video, so there is no "Use the example video" option;
+  [I recommend adding a short clip of one person to `book/apps/` if you want that option.]
+  The chapter does not use the spatial/temporal/spatiotemporal terms; the app explains them itself.
+
 ## Added 2026-11-07, from a doctoral thesis on social dynamics of musical interaction
 
 Three entries at the end of `book/references.bib`, none cited yet.

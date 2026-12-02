@@ -1,9 +1,9 @@
 # Course apps (2026)
 
-Thirty-four small WebAudio teaching apps written for the book. Each is a
+Thirty-five small teaching apps written for the book. Each is a
 single `index.html` with inline CSS and JavaScript and works on phones and
-laptops. Most need no external requests; `hand-synth` downloads MediaPipe and
-its hand model when started. Sound starts only after a user gesture. Like the
+laptops. Most need no external requests; `hand-synth` and `body-tracker`
+download MediaPipe and its hand or pose model when started. Sound starts only after a user gesture. Like the
 vendored apps, these are copied into the deployed site under `/apps/` by the
 build.
 
@@ -121,6 +121,14 @@ build.
   index knuckles controls pitch. Camera frames are processed in the browser;
   the MediaPipe runtime and model are downloaded when the app starts. Chapter:
   *The body*.
+- `body-tracker/` — markerless pose estimation with MediaPipe Pose Landmarker
+  (lite model) on the webcam or a local video file: the 33-point skeleton on
+  the picture, with a spatial view (fading trails of wrists, ankles, nose, or
+  hips), a temporal view (their speed or height over the last 10 s), and a
+  spatiotemporal posegram (the vertical positions of all joints, one column
+  per frame), smoothing, frames per second, and CSV export of the last 30 s.
+  Nothing is uploaded; the MediaPipe runtime and model are downloaded when the
+  app starts. Chapter: *The body*.
 - `camera-pulse/` — heart rate by photoplethysmography: a fingertip over the
   phone camera (torch where the browser allows it) or the face in a webcam,
   with the pulse wave, rate from intervals and from the spectrum (own FFT),
