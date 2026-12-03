@@ -2,6 +2,8 @@
 
 ## Done 2026-12-03
 
+- The brain: a figure "Each method trades time for space" (EEG, MEG, ECoG, fNIRS, fMRI, PET on log axes of temporal and spatial resolution, drawn in the notebook, after Churchland and Sejnowski 1988) and a paragraph that adds PET and ECoG, in "Comparison of brain activity measurement methods". Prompted by the slide "Every method trades time for space" in the HumanLab PhD course deck of 3 December 2026 (EEG and fNIRS part). [Credit the slide's author in the caption? Recommendation: ask David Thornton and Franziska Köder who made it, and add "and a slide by …" if they wish.]
+- Vision: a subsection "Reading a pupil signal" under Pupillometry (slow response, light against effort, baseline, tonic and phasic, blinks and foreshortening) with a simulated figure, from Franziska Köder's pupillometry slides in the same deck; Mathôt et al. 2018 and Kret and Sjak-Shie 2019 added to `references.bib` (checked on Crossref). The HTML build passes and the citations render.
 - New app `book/apps/body-tracker/`: MediaPipe Pose Landmarker (tasks-vision 1.1.1, lite model
   5.8 MB) on the webcam or a local video file, with spatial (trails), temporal (speed or height)
   and spatiotemporal (posegram) views and CSV export. Linked from the markerless section and the
