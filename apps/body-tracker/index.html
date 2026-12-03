@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Body tracker</title>
+  <style>
+    :root {
+      --bg: #fdfdfd; --fg: #1c1e21; --muted: #5a6069; --panel: #f1f2f4;
+      --border: #c9ccd1; --accent: #0b6e99; --accent-fg: #ffffff; --canvas: #ffffff;
+      --grid: #e3e5e8; --cl: #c2571a; --cr: #7a4fb0; --other: #b4b8be; --error: #a8322b;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #15171b; --fg: #e6e7e9; --muted: #9aa0a8; --panel: #20242b;
+        --border: #3a3f47; --accent: #4da3c7; --accent-fg: #0d1117; --canvas: #101216;
+        --grid: #2a2f37; --cl: #e08a4f; --cr: #b48ee0; --other: #4a5058; --error: #ef8a80;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      margin: 0 auto; padding: 16px; max-width: 780px;
+      background: var(--bg); color: var(--fg); line-height: 1.45;
+    }
+    h1 { font-size: 1.4rem; margin: 0 0 8px; }
+    h2 { font-size: 0.95rem; margin: 10px 0 0; font-weight: 600; }
+    p.intro { margin: 0 0 14px; }
+    .hint { font-size: 0.9rem; color: var(--muted); }
+    span.hint { display: block; margin-top: 6px; }
+    .privacy {
+      border: 1px solid var(--border); border-radius: 8px; background: var(--panel);
+      padding: 8px 12px; margin: 0 0 14px; font-size: 0.9rem; color: var(--muted);
+    }
+    fieldset {
+      border: 1px solid var(--border); border-radius: 8px;
+      margin: 0 0 12px; padding: 10px 12px; background: var(--panel); min-width: 0;
+    }
+    legend { font-weight: 600; font-size: 0.95rem; padding: 0 6px; }
+    [hidden] { display: none !important; }
+    label { display: block; font-weight: 600; font-size: 0.9rem; margin: 8px 0 2px; }
+    label.check { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-weight: normal; }
+    .vals { font-weight: normal; color: var(--muted); margin-left: 4px; font-variant-numeric: tabular-nums; }
+    input[type="range"] { width: 100%; margin: 2px 0 4px; accent-color: var(--accent); }
+    select { font: inherit; padding: 4px 6px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--fg); }
+    button {
+      background: var(--bg); color: var(--fg); border: 1px solid var(--border);
+      border-radius: 6px; padding: 8px 14px; font-size: 1rem; cursor: pointer;
+    }
+    button.small { padding: 4px 10px; font-size: 0.9rem; }
+    button.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); font-weight: 600; }
+    button[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+    button:disabled { opacity: 0.5; cursor: default; }
+    button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 16px; align-items: start; }
+    @media (max-width: 560px) { .grid2 { grid-template-columns: 1fr; } }
+    .status { color: var(--muted); font-size: 0.9rem; min-height: 1.4em; margin: 6px 0 0; }
+    .status.error { color: var(--error); }
+    canvas { display: block; width: 100%; border: 1px solid var(--border); border-radius: 6px; margin-top: 6px; background: var(--canvas); }
+    #view { aspect-ratio: 4 / 3; height: auto; background: #000; }
+    #graph { height: 240px; }
+    .axis { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+    .readout { font-size: 0.95rem; margin: 6px 0 0; font-variant-numeric: tabular-nums; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .credit { font-size: 0.85rem; color: var(--muted); margin-top: 18px; }
+    a { color: var(--accent); }
+    details.more { margin-top: 20px; font-size: 0.9rem; color: var(--muted); }
+    details.more summary { cursor: pointer; font-weight: 600; color: inherit; }
+    details.more h3 { font-size: 0.95rem; margin: 14px 0 4px; }
+    details.more p { margin: 6px 0; }
+  </style>
+</head>
+<body>
+  <h1>Body tracker</h1>
+  <p class="intro">A pose model finds 33 points on your body in the camera picture and draws them as a skeleton, which you can follow in space, in time, or in both at once.</p>
+  <p class="privacy">The picture is analysed in your browser and never leaves it. When you start, the browser downloads the MediaPipe runtime (about 14 MB) and the pose model (5.8 MB) once, and normally keeps them for later visits.</p>
+
+  <div class="row">
+    <button type="button" id="start" class="primary">Start camera</button>
+    <button type="button" id="openfile">Open a video file</button>
+    <input type="file" id="file" accept="video/*" class="sr-only" tabindex="-1" aria-hidden="true"/>
+    <button type="button" id="pause" aria-pressed="false" disabled>Pause</button>
+    <button type="button" id="mirror" aria-pressed="true">Mirror</button>
+  </div>
+  <span class="hint">No camera? Open a video file of a person from your own computer instead; it is played and analysed in the browser, not uploaded.</span>
+  <p class="status" id="status" role="status" aria-live="polite"></p>
+
+  <fieldset>
+    <legend>Picture and skeleton</legend>
+    <canvas id="view" width="640" height="480" aria-label="The camera picture with the tracked skeleton drawn over it"></canvas>
+    <p class="readout" id="readout">Frames per second: no data yet</p>
+  </fieldset>
+
+  <fieldset>
+    <legend>View</legend>
+    <div class="row" role="group" aria-label="View">
+      <button type="button" class="small" id="vSpatial" aria-pressed="true">Spatial</button>
+      <button type="button" class="small" id="vTemporal" aria-pressed="false">Temporal</button>
+      <button type="button" class="small" id="vSpatiotemporal" aria-pressed="false">Spatiotemporal</button>
+    </div>
+    <span class="hint" id="viewhint"></span>
+
+    <div class="grid2">
+      <div>
+        <label for="joints">Joints</label>
+        <select id="joints">
+          <option value="wrists" selected>Wrists</option>
+          <option value="ankles">Ankles</option>
+          <option value="nose">Nose</option>
+          <option value="hips">Hips</option>
+        </select>
+        <span class="hint">The joints drawn in colour in all three views.</span>
+      </div>
+      <div>
+        <label for="smooth">Smoothing <span class="vals" id="smoothdisp"></span></label>
+        <input type="range" id="smooth" min="0" max="0.9" step="0.05" value="0.5"/>
+        <span class="hint">Higher values steady the jitter but make the skeleton lag.</span>
+      </div>
+    </div>
+
+    <div class="row" id="measurerow" role="group" aria-label="Quantity plotted over time" hidden>
+      <button type="button" class="small" id="mSpeed" aria-pressed="true">Speed</button>
+      <button type="button" class="small" id="mHeight" aria-pressed="false">Height</button>
+    </div>
+
+    <div id="graphbox" hidden>
+      <h2 id="graphtitle"></h2>
+      <canvas id="graph" aria-label="The chosen joints over the last 10 seconds"></canvas>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Data</legend>
+    <div class="row">
+      <button type="button" class="small" id="csv">Download CSV</button>
+      <span class="hint">The last 30 s of all 33 joints, x and y from 0 to 1 in the picture.</span>
+    </div>
+  </fieldset>
+
+  <details class="more">
+  <summary>More about this app</summary>
+  <h3>How it works</h3>
+  <p>Each frame from the camera goes to MediaPipe Pose Landmarker, a neural network trained on many photographs in which people's joints were marked by hand. It finds one person and estimates 33 landmarks: points on the face, shoulders, elbows, wrists, hands, hips, knees, ankles, and feet. Each landmark has an x and a y position from 0 to 1, measured from the top-left corner of the picture, and a visibility estimate. A joint drawn as a hollow circle is one the model believes is hidden, so its position is a guess. The lite model is used here, the smallest and fastest of three, and it runs on the graphics card where the browser allows it.</p>
+  <p>The three views follow the distinction between spatial, temporal, and spatiotemporal representations of motion. The spatial view draws the path of the chosen joints over the last 2 s on the picture, fading with age. The temporal view plots, over the last 10 s, either the speed of the chosen joints (in picture heights per second) or their height in the picture (0 at the bottom, 1 at the top). The spatiotemporal view is a posegram: every frame becomes one column in which each joint is a dot at its vertical position, so the columns side by side show the whole skeleton moving up and down over time, like a motiongram of the skeleton.</p>
+  <p>Smoothing is an exponential moving average of each position: 0 shows the raw estimates, 0.9 keeps 90% of the previous value in every frame. The views use the smoothed positions; the CSV file holds the raw ones, as the camera sees them and not mirrored, with one row per frame, time in seconds since the start, and empty cells where no person was found. For a video file, a column with the time in the video is added.</p>
+  <h3>Positions are in the picture, not the room</h3>
+  <p>The numbers say where a joint is in the picture, not where it is in the room. If you step towards the camera, your body grows in the picture and the same arm motion gives larger and faster values. Speed is therefore given in picture heights per second, not in metres per second. The model also estimates depth, but from one camera this is too rough to be useful, so it is left out.</p>
+  <h3>What fails</h3>
+  <p>The model needs to see the body. A limb hidden behind the body or an object (occlusion) is guessed from the rest of the skeleton. In profile, the joints on the far side are mostly guessed. Only one person is tracked; with several people in view, the skeleton may jump between them. Poor or uneven light, a bright window behind you, loose clothing, unusual postures such as lying on the floor, and a body partly outside the picture all make the estimates jump or drift.</p>
+  <h3>Compared with marker-based motion capture</h3>
+  <p>In a marker-based system, several infrared cameras track reflective markers on the body and give their positions in three dimensions with millimetre accuracy, hundreds of times per second. A single webcam with a pose model gives two dimensions, about 30 times per second, and positions that can be off by several centimetres. For many analyses of posture, timing, and quantity of motion, markerless tracking is now good enough, and it needs no suit, no lab, and no calibration. It cannot replace marker-based systems where millimetre accuracy or depth matters, such as the fine motion of a violinist's bow arm.</p>
+  <h3>Video of people is personal data</h3>
+  <p>A video of a person is personal data, and in research it needs the participant's consent and a plan for how it is stored. Even a skeleton without the picture may identify someone by the way they move. In this app nothing is stored or sent: the picture is analysed in the browser, and the landmarks are only saved to your own computer when you press Download CSV.</p>
+  <h3>Things to try</h3>
+  <p>Wave one hand in a circle and watch its trail in the spatial view. Clap at a steady rate and look for the regular speed peaks of the wrists in the temporal view. Bend your knees in time with some music and watch the whole skeleton move up and down in the posegram. Turn sideways to the camera and see which joints turn hollow. Finally, step slowly towards the camera and watch the wrist height change even though your arms do not move.</p>
+  </details>
+
+  <p class="credit">Body landmarks are estimated with <a href="https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker">MediaPipe Pose Landmarker</a>. The posegram follows the idea of the motiongram in the <a href="https://github.com/fourMs/MGT-python">Musical Gestures Toolbox</a>.</p>
+
+  <video id="cam" playsinline muted style="display:none;"></video>
+
+  <script>
+(function () {
+  "use strict";
+  var MP_VERSION = "1.1.1";
+  var MP_MODULE = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@" + MP_VERSION + "/vision_bundle.mjs";
+  var MP_WASM = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@" + MP_VERSION + "/wasm";
+  var MODEL = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task";
+
+  var NJ = 33;
+  var NAMES = ["nose", "left_eye_inner", "left_eye", "left_eye_outer", "right_eye_inner", "right_eye",
+    "right_eye_outer", "left_ear", "right_ear", "mouth_left", "mouth_right", "left_shoulder",
+    "right_shoulder", "left_elbow", "right_elbow", "left_wrist", "right_wrist", "left_pinky",
+    "right_pinky", "left_index", "right_index", "left_thumb", "right_thumb", "left_hip", "right_hip",
+    "left_knee", "right_knee", "left_ankle", "right_ankle", "left_heel", "right_heel",
+    "left_foot_index", "right_foot_index"];
+  var BONES = [[0, 1], [1, 2], [2, 3], [3, 7], [0, 4], [4, 5], [5, 6], [6, 8], [9, 10],
+    [11, 12], [11, 13], [13, 15], [15, 17], [15, 19], [15, 21], [17, 19],
+    [12, 14], [14, 16], [16, 18], [16, 20], [16, 22], [18, 20],
+    [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [27, 29], [29, 31], [27, 31],
+    [24, 26], [26, 28], [28, 30], [30, 32], [28, 32]];
+  // each group lists [joint index, label, colour variable]
+  var GROUPS = {
+    wrists: [[15, "left wrist", "--cl"], [16, "right wrist", "--cr"]],
+    ankles: [[27, "left ankle", "--cl"], [28, "right ankle", "--cr"]],
+    nose: [[0, "nose", "--accent"]],
+    hips: [[23, "left hip", "--cl"], [24, "right hip", "--cr"]]
+  };
+  var PLOT_S = 10, TRAIL_S = 2, KEEP_S = 30, VIS_MIN = 0.5;
+
+  var el = function (id) { return document.getElementById(id); };
+  var cam = el("cam");
+  var landmarker = null, loading = null;
+  var source = null;            // null, "camera" or "file"
+  var stream = null, fileUrl = null, fileName = "";
+  var running = false, paused = false, mirrored = true;
+  var view = "spatial", measure = "speed", group = "wrists";
+  var hist = [];                // { t, vt, raw: Float32Array(66) or null, sm, vis }
+  var histSource = null;        // where the data in hist came from
+  var t0 = 0, lastVideoTime = -1, lastStamp = 0, prevSm = null, aspect = 4 / 3;
+  var fpsTimes = [];
+
+  function setStatus(msg, isError) {
+    el("status").textContent = msg;
+    el("status").className = isError ? "status error" : "status";
+  }
+  function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+  function smoothing() { return parseFloat(el("smooth").value); }
+
+  // ---- MediaPipe ----
+  function loadModel() {
+    if (landmarker) { return Promise.resolve(landmarker); }
+    if (loading) { return loading; }
+    setStatus("Loading MediaPipe and the pose model (5.8 MB). This takes a few seconds the first time...");
+    loading = import(MP_MODULE).then(function (mp) {
+      return mp.FilesetResolver.forVisionTasks(MP_WASM).then(function (files) {
+        var opts = function (delegate) {
+          return {
+            baseOptions: { modelAssetPath: MODEL, delegate: delegate },
+            runningMode: "VIDEO", numPoses: 1,
+            minPoseDetectionConfidence: 0.5, minPosePresenceConfidence: 0.5, minTrackingConfidence: 0.5
+          };
+        };
+        return mp.PoseLandmarker.createFromOptions(files, opts("GPU")).catch(function () {
+          return mp.PoseLandmarker.createFromOptions(files, opts("CPU"));
+        });
+      });
+    }).then(function (lm) { landmarker = lm; loading = null; return lm; }, function (err) {
+      loading = null; throw err;
+    });
+    return loading;
+  }
+
+  // ---- sources ----
+  function releaseSource() {
+    running = false; paused = false;
+    if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
+    cam.pause();
+    cam.srcObject = null;
+    if (fileUrl) { cam.removeAttribute("src"); cam.load(); URL.revokeObjectURL(fileUrl); fileUrl = null; }
+    source = null;
+    el("start").textContent = "Start camera";
+    el("start").classList.add("primary");
+    el("pause").disabled = true;
+    el("pause").textContent = "Pause";
+    el("pause").setAttribute("aria-pressed", "false");
+  }
+
+  function begin(kind) {
+    hist = []; prevSm = null; fpsTimes = []; lastVideoTime = -1; t0 = performance.now();
+    source = kind; histSource = kind; running = true; paused = false;
+    aspect = cam.videoWidth && cam.videoHeight ? cam.videoWidth / cam.videoHeight : 4 / 3;
+    var c = el("view");
+    c.width = 640; c.height = Math.round(640 / aspect);
+    c.style.aspectRatio = c.width + " / " + c.height;
+    el("pause").disabled = false;
+    if (kind === "camera") {
+      el("start").textContent = "Stop camera";
+      el("start").classList.remove("primary");
+      setStatus("Camera running. Step back until your whole body is in the picture.");
+    } else {
+      setStatus("Playing " + fileName + " in a loop.");
+    }
+  }
+
+  function startCamera() {
+    if (!window.isSecureContext) {
+      setStatus("The browser only offers the camera to pages opened over https (or from localhost). Open the app from the book's website instead of a plain http address.", true);
+      return;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      setStatus("This browser does not offer camera access. Try a current version of Firefox, Chrome, Edge, or Safari, or open a video file instead.", true);
+      return;
+    }
+    releaseSource();
+    el("start").disabled = true;
+    loadModel().then(function () {
+      setStatus("Asking for camera access...");
+      return navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: "user" }, audio: false });
+    }).then(function (s) {
+      stream = s; cam.srcObject = s; cam.loop = false;
+      return cam.play();
+    }).then(function () {
+      setMirror(true);
+      begin("camera");
+    }).catch(function (err) {
+      releaseSource();
+      var name = err && err.name ? err.name : "";
+      if (name === "NotAllowedError" || name === "SecurityError") {
+        setStatus("Camera access was declined. Allow access in the browser's address bar (or in the system settings) and press Start camera again, or open a video file instead.", true);
+      } else if (name === "NotFoundError" || name === "OverconstrainedError") {
+        setStatus("No camera was found on this device. Open a video file instead.", true);
+      } else if (name === "NotReadableError" || name === "AbortError") {
+        setStatus("The camera could not be started. Check that another app, such as a video call, is not using it.", true);
+      } else {
+        setStatus("The tracker could not be started (" + (err && err.message ? err.message : name || "unknown reason") + ").", true);
+      }
+    }).then(function () { el("start").disabled = false; });
+  }
+
+  function openFile(file) {
+    if (!file) { return; }
+    releaseSource();
+    fileName = file.name;
+    loadModel().then(function () {
+      fileUrl = URL.createObjectURL(file);
+      cam.src = fileUrl; cam.loop = true; cam.muted = true;
+      return cam.play();
+    }).then(function () {
+      setMirror(false);
+      begin("file");
+    }).catch(function (err) {
+      releaseSource();
+      setStatus("The video could not be played (" + (err && err.message ? err.message : "unknown reason") + "). Try another file, such as an MP4 or WebM video.", true);
+    });
+  }
+
+  // ---- analysis ----
+  function analyse() {
+    var now = performance.now();
+    var stamp = Math.max(Math.round(now), lastStamp + 1);
+    lastStamp = stamp;
+    var res = landmarker.detectForVideo(cam, stamp);
+    var pts = res && res.landmarks && res.landmarks[0];
+    var e = { t: (now - t0) / 1000, vt: cam.currentTime, raw: null, sm: null, vis: null };
+    if (pts && pts.length >= NJ) {
+      var raw = new Float32Array(2 * NJ), vis = new Float32Array(NJ), a = smoothing(), j;
+      for (j = 0; j < NJ; j++) {
+        raw[2 * j] = pts[j].x; raw[2 * j + 1] = pts[j].y;
+        vis[j] = typeof pts[j].visibility === "number" ? pts[j].visibility : 1;
+      }
+      var sm = new Float32Array(2 * NJ);
+      for (j = 0; j < 2 * NJ; j++) { sm[j] = prevSm ? a * prevSm[j] + (1 - a) * raw[j] : raw[j]; }
+      prevSm = sm;
+      e.raw = raw; e.sm = sm; e.vis = vis;
+    } else {
+      prevSm = null;
+    }
+    hist.push(e);
+    while (hist.length && hist[0].t < e.t - KEEP_S) { hist.shift(); }
+    fpsTimes.push(now);
+    while (fpsTimes.length > 31) { fpsTimes.shift(); }
+  }
+
+  // ---- drawing ----
+  function prep(c) {
+    var dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
+    if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+    var g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.fillStyle = css("--canvas"); g.fillRect(0, 0, w, h);
+    g.font = "12px system-ui, sans-serif"; g.textBaseline = "middle";
+    return { g: g, w: w, h: h };
+  }
+  function px(x) { return mirrored ? 1 - x : x; }
+  function lastPose() {
+    for (var i = hist.length - 1; i >= 0 && i >= hist.length - 3; i--) { if (hist[i].sm) { return hist[i]; } }
+    return null;
+  }
+
+  function drawView() {
+    var c = el("view"), g = c.getContext("2d"), w = c.width, h = c.height;
+    if (!source) {
+      if (!hist.length) {
+        g.fillStyle = "#000"; g.fillRect(0, 0, w, h);
+        g.fillStyle = "#c9ccd1"; g.font = "18px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+        g.fillText("Press Start camera or open a video file", w / 2, h / 2);
+      }
+      return;
+    }
+    if (cam.videoWidth) {
+      g.save();
+      if (mirrored) { g.translate(w, 0); g.scale(-1, 1); }
+      g.drawImage(cam, 0, 0, w, h);
+      g.restore();
+    }
+    g.fillStyle = "rgba(0, 0, 0, 0.25)"; g.fillRect(0, 0, w, h);   // dim the picture so that the drawing stands out
+    var joints = GROUPS[group], k, i, tNow = hist.length ? hist[hist.length - 1].t : 0;
+
+    if (view === "spatial") {
+      g.lineCap = "round"; g.lineJoin = "round"; g.lineWidth = 4;
+      for (k = 0; k < joints.length; k++) {
+        var j = joints[k][0], prev = null;
+        g.strokeStyle = trailColour(joints[k][2]);
+        for (i = 0; i < hist.length; i++) {
+          var e = hist[i], age = tNow - e.t;
+          if (age > TRAIL_S || !e.sm) { prev = null; continue; }
+          var p = { x: px(e.sm[2 * j]) * w, y: e.sm[2 * j + 1] * h };
+          if (prev) {
+            g.globalAlpha = Math.max(0, 1 - age / TRAIL_S);
+            g.beginPath(); g.moveTo(prev.x, prev.y); g.lineTo(p.x, p.y); g.stroke();
+          }
+          prev = p;
+        }
+      }
+      g.globalAlpha = 1;
+    }
+
+    var e2 = lastPose();
+    if (!e2) { return; }
+    var s = e2.sm, v = e2.vis;
+    g.lineWidth = 3; g.strokeStyle = "rgba(255, 255, 255, 0.85)";
+    for (k = 0; k < BONES.length; k++) {
+      var a = BONES[k][0], b = BONES[k][1];
+      g.globalAlpha = (v[a] < VIS_MIN || v[b] < VIS_MIN) ? 0.35 : 0.9;
+      g.beginPath(); g.moveTo(px(s[2 * a]) * w, s[2 * a + 1] * h); g.lineTo(px(s[2 * b]) * w, s[2 * b + 1] * h); g.stroke();
+    }
+    g.globalAlpha = 1;
+    var chosen = {};
+    joints.forEach(function (jj) { chosen[jj[0]] = jj[2]; });
+    for (k = 0; k < NJ; k++) {
+      var x = px(s[2 * k]) * w, y = s[2 * k + 1] * h, r = chosen[k] ? 7 : 4;
+      g.beginPath(); g.arc(x, y, r, 0, 2 * Math.PI);
+      var col = chosen[k] ? trailColour(chosen[k]) : "#ffffff";
+      if (v[k] < VIS_MIN) { g.lineWidth = 2; g.strokeStyle = col; g.stroke(); }
+      else { g.fillStyle = col; g.fill(); g.lineWidth = 1.5; g.strokeStyle = "#000"; g.stroke(); }
+    }
+  }
+  // bright versions of the side colours, readable on any camera picture
+  function trailColour(v) { return v === "--cl" ? "#ff9a4d" : v === "--cr" ? "#c79bff" : "#5cc8f0"; }
+
+  function tAxis(g, mL, pw, mT, ph, H) {
+    g.strokeStyle = css("--grid"); g.fillStyle = css("--muted"); g.lineWidth = 1; g.textAlign = "center";
+    for (var s = 0; s <= PLOT_S; s += (pw < 400 ? 5 : 2)) {
+      var x = mL + (1 - s / PLOT_S) * pw;
+      g.beginPath(); g.moveTo(x, mT); g.lineTo(x, mT + ph); g.stroke();
+      g.fillText(s === 0 ? "now" : "−" + s + " s", Math.min(Math.max(x, mL + 14), mL + pw - 8), H - 9);
+    }
+  }
+  function niceMax(v) {
+    var steps = [0.5, 1, 2, 5, 10, 20];
+    for (var i = 0; i < steps.length; i++) { if (v <= steps[i]) { return steps[i]; } }
+    return 50;
+  }
+  function speedAt(i, j) {
+    var a = hist[i - 1], b = hist[i];
+    if (!a || !a.sm || !b.sm || b.t <= a.t) { return null; }
+    var dx = (b.sm[2 * j] - a.sm[2 * j]) * aspect, dy = b.sm[2 * j + 1] - a.sm[2 * j + 1];
+    return Math.sqrt(dx * dx + dy * dy) / (b.t - a.t);     // picture heights per second
+  }
+
+  function drawGraph() {
+    if (view === "spatial") { return; }
+    var o = prep(el("graph")), g = o.g, mL = 46, mR = 10, mT = 24, mB = 22;
+    var pw = o.w - mL - mR, ph = o.h - mT - mB;
+    var tNow = hist.length ? hist[hist.length - 1].t : 0;
+    var xOf = function (t) { return mL + (1 - (tNow - t) / PLOT_S) * pw; };
+    var joints = GROUPS[group], i, k;
+    tAxis(g, mL, pw, mT, ph, o.h);
+    if (!hist.length) {
+      g.fillStyle = css("--muted"); g.textAlign = "center";
+      g.fillText("Press Start camera or open a video file", mL + pw / 2, mT + ph / 2);
+      return;
+    }
+    var first = 0;
+    while (first < hist.length && hist[first].t < tNow - PLOT_S) { first++; }
+
+    if (view === "temporal") {
+      var yMax = 1, fmt;
+      if (measure === "speed") {
+        var peak = 0;
+        for (i = Math.max(1, first); i < hist.length; i++) {
+          for (k = 0; k < joints.length; k++) { var sp = speedAt(i, joints[k][0]); if (sp !== null && sp > peak) { peak = sp; } }
+        }
+        yMax = niceMax(Math.max(0.5, peak * 1.1));
+        fmt = function (v) { return yMax < 1 ? v.toFixed(2) : yMax < 2 ? v.toFixed(1) : v.toFixed(0); };
+      } else {
+        fmt = function (v) { return v.toFixed(1); };
+      }
+      var yOf = function (v) { return mT + ph - Math.min(v, yMax) / yMax * ph; };
+      g.textAlign = "right"; g.fillStyle = css("--muted"); g.strokeStyle = css("--grid");
+      [0, yMax / 2, yMax].forEach(function (v) {
+        var y = yOf(v); g.beginPath(); g.moveTo(mL, y); g.lineTo(mL + pw, y); g.stroke(); g.fillText(fmt(v), mL - 5, y);
+      });
+      g.save(); g.beginPath(); g.rect(mL, mT, pw, ph); g.clip();
+      for (k = 0; k < joints.length; k++) {
+        var j = joints[k][0], pen = false;
+        g.strokeStyle = css(joints[k][2]); g.lineWidth = 2; g.beginPath();
+        for (i = Math.max(first, measure === "speed" ? 1 : 0); i < hist.length; i++) {
+          var val = measure === "speed" ? speedAt(i, j) : (hist[i].sm ? 1 - hist[i].sm[2 * j + 1] : null);
+          if (val === null) { pen = false; continue; }
+          var x = xOf(hist[i].t), y = yOf(val);
+          if (pen) { g.lineTo(x, y); } else { g.moveTo(x, y); pen = true; }
+        }
+        g.stroke();
+      }
+      g.restore();
+    } else {
+      // posegram: one column per frame, each joint a dot at its vertical position
+      g.fillStyle = css("--muted"); g.textAlign = "right";
+      g.fillText("top", mL - 5, mT + 6); g.fillText("bottom", mL - 5, mT + ph - 6);
+      var colW = Math.max(1.5, pw / Math.max(1, (hist.length - first)) + 0.5);
+      var chosen = {};
+      joints.forEach(function (jj) { chosen[jj[0]] = css(jj[2]); });
+      g.save(); g.beginPath(); g.rect(mL, mT, pw, ph); g.clip();
+      g.fillStyle = css("--other");
+      for (i = first; i < hist.length; i++) {
+        if (!hist[i].sm) { continue; }
+        var xc = xOf(hist[i].t);
+        for (k = 0; k < NJ; k++) {
+          if (chosen[k]) { continue; }
+          g.fillRect(xc - colW / 2, mT + hist[i].sm[2 * k + 1] * ph - 1, colW, 2);
+        }
+      }
+      for (k = 0; k < joints.length; k++) {
+        g.fillStyle = chosen[joints[k][0]];
+        for (i = first; i < hist.length; i++) {
+          if (!hist[i].sm) { continue; }
+          g.fillRect(xOf(hist[i].t) - colW / 2, mT + hist[i].sm[2 * joints[k][0] + 1] * ph - 2, colW, 4);
+        }
+      }
+      g.restore();
+    }
+
+    // legend
+    var lx = mL + 4;
+    g.textAlign = "left";
+    if (view === "spatiotemporal") {
+      g.fillStyle = css("--other"); g.fillRect(lx, 9, 14, 3);
+      g.fillStyle = css("--fg"); g.fillText("other joints", lx + 18, 11);
+      lx += 18 + g.measureText("other joints").width + 14;
+    }
+    joints.forEach(function (jj) {
+      g.fillStyle = css(jj[2]); g.fillRect(lx, 9, 14, 3);
+      g.fillStyle = css("--fg"); g.fillText(jj[1], lx + 18, 11);
+      lx += 18 + g.measureText(jj[1]).width + 14;
+    });
+  }
+
+  function updateReadout() {
+    var fps = 0;
+    if (fpsTimes.length > 5) { fps = (fpsTimes.length - 1) * 1000 / (fpsTimes[fpsTimes.length - 1] - fpsTimes[0]); }
+    var recent = hist.slice(-30), found = 0;
+    recent.forEach(function (e) { if (e.sm) { found++; } });
+    var txt = !hist.length ? "Frames per second: no data yet" :
+      "Frames per second: " + (fps > 0 && running && !paused ? fps.toFixed(0) : "–") +
+      " · person found in " + found + " of the last " + recent.length + " frames";
+    el("readout").textContent = txt;
+  }
+
+  var HINTS = {
+    spatial: "The paths of the chosen joints over the last 2 s, drawn on the picture.",
+    temporal: "The chosen joints over the last 10 s: speed in picture heights per second, or height from 0 (bottom) to 1 (top).",
+    spatiotemporal: "A posegram: each column is one frame, each dot one joint at its height in the picture, over the last 10 s."
+  };
+  function drawAll() {
+    drawView(); drawGraph(); updateReadout();
+  }
+
+  function loop() {
+    requestAnimationFrame(loop);
+    if (!running || paused || !landmarker || !cam.videoWidth) { return; }
+    if (cam.currentTime === lastVideoTime) { return; }
+    lastVideoTime = cam.currentTime;
+    try {
+      analyse();
+    } catch (err) {
+      setStatus("Tracking stopped: " + (err && err.message ? err.message : "the frame could not be analysed."), true);
+      releaseSource();
+      return;
+    }
+    drawAll();
+  }
+
+  // ---- CSV ----
+  function downloadCsv() {
+    if (!hist.length) { setStatus("Start the camera or open a video file first: there is nothing to save yet.", true); return; }
+    var hasVt = histSource === "file";
+    var head = ["time_s"];
+    if (hasVt) { head.push("video_time_s"); }
+    NAMES.forEach(function (n) { head.push(n + "_x", n + "_y"); });
+    var lines = [head.join(",")], i, j;
+    for (i = 0; i < hist.length; i++) {
+      var e = hist[i], row = [e.t.toFixed(3)];
+      if (hasVt) { row.push(e.vt.toFixed(3)); }
+      for (j = 0; j < 2 * NJ; j++) { row.push(e.raw ? e.raw[j].toFixed(4) : ""); }
+      lines.push(row.join(","));
+    }
+    var blob = new Blob([lines.join("\n") + "\n"], { type: "text/csv" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = "body-tracker.csv";
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  }
+
+  // ---- wiring ----
+  function setMirror(m) {
+    mirrored = m;
+    el("mirror").setAttribute("aria-pressed", m ? "true" : "false");
+  }
+  function setView(v) {
+    view = v;
+    el("vSpatial").setAttribute("aria-pressed", v === "spatial" ? "true" : "false");
+    el("vTemporal").setAttribute("aria-pressed", v === "temporal" ? "true" : "false");
+    el("vSpatiotemporal").setAttribute("aria-pressed", v === "spatiotemporal" ? "true" : "false");
+    el("measurerow").hidden = v !== "temporal";
+    el("graphbox").hidden = v === "spatial";
+    el("viewhint").textContent = HINTS[v];
+    el("graphtitle").textContent = v === "spatiotemporal" ? "Posegram" :
+      (measure === "speed" ? "Speed (picture heights per second)" : "Height in the picture");
+    drawAll();
+  }
+  function setMeasure(m) {
+    measure = m;
+    el("mSpeed").setAttribute("aria-pressed", m === "speed" ? "true" : "false");
+    el("mHeight").setAttribute("aria-pressed", m === "height" ? "true" : "false");
+    setView(view);
+  }
+
+  el("start").addEventListener("click", function () {
+    if (source === "camera") { releaseSource(); setStatus("Camera stopped and released. The last 30 s can still be downloaded."); drawAll(); }
+    else { startCamera(); }
+  });
+  el("openfile").addEventListener("click", function () { el("file").click(); });
+  el("file").addEventListener("change", function () { openFile(this.files && this.files[0]); this.value = ""; });
+  el("pause").addEventListener("click", function () {
+    if (!running) { return; }
+    paused = !paused;
+    if (source === "file") { if (paused) { cam.pause(); } else { cam.play(); } }
+    if (!paused) { prevSm = null; }
+    this.textContent = paused ? "Resume" : "Pause";
+    this.setAttribute("aria-pressed", paused ? "true" : "false");
+    setStatus(paused ? "Paused: the views stand still. Press Resume to continue." : (source === "camera" ? "Camera running." : "Playing " + fileName + " in a loop."));
+    drawAll();
+  });
+  el("mirror").addEventListener("click", function () { setMirror(!mirrored); drawAll(); });
+  el("vSpatial").addEventListener("click", function () { setView("spatial"); });
+  el("vTemporal").addEventListener("click", function () { setView("temporal"); });
+  el("vSpatiotemporal").addEventListener("click", function () { setView("spatiotemporal"); });
+  el("mSpeed").addEventListener("click", function () { setMeasure("speed"); });
+  el("mHeight").addEventListener("click", function () { setMeasure("height"); });
+  el("joints").addEventListener("change", function () { group = this.value; drawAll(); });
+  function sliderText() {
+    var v = smoothing();
+    el("smoothdisp").textContent = v === 0 ? "0 (none)" : v.toFixed(2);
+  }
+  el("smooth").addEventListener("input", sliderText);
+  el("csv").addEventListener("click", downloadCsv);
+  window.addEventListener("resize", drawAll);
+  if (window.matchMedia) { window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", drawAll); }
+  window.addEventListener("pagehide", releaseSource);
+
+  sliderText();
+  setView("spatial");
+  requestAnimationFrame(loop);
+})();
+  </script>
+</body>
+</html>
