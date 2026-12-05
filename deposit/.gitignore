@@ -1,0 +1,5 @@
+# Large or local: the source archives, the virtual environment, the ledger of drafts
+*.zip
+.venv/
+__pycache__/
+drafts-ledger.json

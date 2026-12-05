@@ -1,0 +1,53 @@
+{
+  "upload_type": "publication",
+  "publication_type": "book",
+  "title": "Sensing Sound and Music",
+  "version": "1.0.3",
+  "publication_date": "2025-12-23",
+  "creators": [
+    {
+      "name": "Jensenius, Alexander Refsum",
+      "orcid": "0000-0001-6171-8743",
+      "affiliation": "University of Oslo"
+    },
+    {
+      "name": "Schmidt Câmara, Guilherme",
+      "orcid": "0000-0003-1041-7048"
+    },
+    {
+      "name": "D'Amario, Sara",
+      "orcid": "0000-0002-5976-0624"
+    },
+    {
+      "name": "Bishop, Laura",
+      "orcid": "0000-0002-0656-3969"
+    }
+  ],
+  "description": "<p>Sensing Sound and Music is an open textbook that introduces music students to basic concepts in music psychology and music technology and bridges these two often separated literatures. This record holds the source of edition 1.0, autumn 2025 edition, the lecture notes of the course MUS2640 at the University of Oslo as taught in autumn 2025. The book is written in Jupyter Book (MyST) and combines text, inline code, figures and interactive examples.</p>\n<p>Creators: Jensenius, Alexander Refsum (ORCID 0000-0001-6171-8743); Schmidt Câmara, Guilherme (ORCID 0000-0003-1041-7048); D'Amario, Sara (ORCID 0000-0002-5976-0624); Bishop, Laura (ORCID 0000-0002-0656-3969)</p>\n<p>Publisher: fourMs Lab, University of Oslo</p>\n<p>Taught: autumn 2025, MUS2640, Department of Musicology, University of Oslo</p>\n<p>Licence: CC BY 4.0</p>\n<p><strong>Contents</strong></p>\n<p>The archive holds the whole repository at the tagged commit: the chapters as notebooks and Markdown files, their figures and audio examples, the web apps, the scripts and the requirements file. No PDF is included, since the book is published as a website and not as a printed document.</p>\n<p>The chapters of this edition, in order:</p>\n<ul><li>Introduction</li><li>Tuning in</li><li>Listening</li><li>Acoustics</li><li>Psychoacoustics</li><li>Time and Rhythm</li><li>Harmony and melody</li><li>The Body</li><li>The Brain</li><li>Vision</li><li>Physiology</li><li>Machine Listening</li></ul>\n<p><strong>Using the record</strong></p>\n<p>Unpack the archive, install the packages in requirements.txt in a virtual environment, and follow the build steps in README.md in the archive to read the book locally.</p>\n<p><strong>Citation</strong></p>\n<p>Jensenius, A. R., Schmidt Câmara, G., D'Amario, S., Bishop, L. (2025). Sensing Sound and Music, version 1.0.3. fourMs Lab, University of Oslo. https://github.com/fourMs/sensingsoundandmusic/releases/tag/v1.0.3</p>\n<p><strong>Licence</strong></p>\n<p>The text, figures and audio are licensed under Creative Commons Attribution 4.0 International. The file LICENSE in the archive is the GNU General Public License, version 2, which was the licence file of the repository at that tag; the book's own declaration in book/myst.yml, which governs the text, figures and audio, is Creative Commons Attribution 4.0 International. The code carries no separate licence statement at that tag. Audio recordings and other material by third parties keep their own licences, stated where they are used.</p>\n<p>Other editions are listed as the versions of this record.</p>",
+  "access_right": "open",
+  "license": "cc-by-4.0",
+  "language": "eng",
+  "keywords": [
+    "music psychology",
+    "music technology",
+    "sound",
+    "music",
+    "psychoacoustics",
+    "sound perception",
+    "embodied music cognition",
+    "machine listening",
+    "open textbook",
+    "open educational resource",
+    "Jupyter Book",
+    "MUS2640"
+  ],
+  "imprint_publisher": "fourMs Lab, University of Oslo",
+  "related_identifiers": [
+    {
+      "relation": "isSupplementTo",
+      "identifier": "https://github.com/fourMs/sensingsoundandmusic/releases/tag/v1.0.3",
+      "scheme": "url",
+      "resource_type": "software"
+    }
+  ]
+}
