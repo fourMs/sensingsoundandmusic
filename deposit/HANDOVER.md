@@ -23,9 +23,9 @@ Prepared 5 December 2026. Nothing has been uploaded, published or posted. The NV
 
 [Publisher: keep "fourMs Lab, University of Oslo", since the repository sits in the fourMs organisation and the contract names it; change to "Department of Musicology, University of Oslo" if you regard the book as the department's course material.]
 
-[Licence of 1.0.3 and 2.0.0: deposit all three as CC BY 4.0, as book/myst.yml declared from the start. The LICENSE file at those two tags is the GNU GPL version 2 (corrected on 2026-11-08), and the descriptions say so. Confirm that you hold the rights, including the co-teachers' material.]
+Decided by Alexander, 5 December 2026: all three editions are deposited under CC BY 4.0, as book/myst.yml declared from the start; the descriptions still say which LICENSE file each tag carried.
 
-[Creators: list everyone credited in the README of each edition, Alexander first, as done. The alternative is Alexander alone as editor (the intro says "Alexander Refsum Jensenius (ed.)") with the others as contributors of type Other.]
+Decided by Alexander, 5 December 2026: everyone credited in the README of each edition is a creator, Alexander first.
 
 [Anna-Maria Christodoulou has no ORCID that could be confirmed; she is listed without one. Add hers to `PEOPLE` in build_deposit.py if you have it.]
 
