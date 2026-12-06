@@ -6,36 +6,54 @@
   <title>Sampling and quantisation</title>
   <style>
     :root {
-      --bg: #ffffff; --fg: #1e1e1e; --muted: #6c6c6c; --panel: #f5f5f5;
-      --border: #d6d6d6; --accent: #6a3d9a; --accent-fg: #ffffff; --canvas: #ffffff;
-      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Open Sans", "Helvetica Neue", sans-serif;
+      --bg: #ffffff; --panel: #f9fafb; --surface: #f3f4f6; --canvas: #ffffff;
+      --fg: #111827; --prose: #44403c; --muted: #6b7280;
+      --border: #e5e7eb; --border-strong: #d1d5db;
+      --accent: #2563eb; --accent-fg: #ffffff; --accent-bg: #eff6ff; --focus: #3b82f6;
+      --link: #1d4ed8; --link-hover: #3b82f6; --link-underline: #60a5fa; --code: #be185d;
+      --danger: #dc2626;
+      --c0: #1f77b4; --c1: #ff7f0e; --c2: #2ca02c; --c3: #d62728; --c4: #9467bd;
+      --c1-text: #b2590a;
+      --font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
       color-scheme: light dark;
     }
     @media (prefers-color-scheme: dark) {
       :root {
-        --bg: #1d1e20; --fg: #dadadb; --muted: #9b9c9d; --panel: #2e2e33;
-        --border: #414244; --accent: #b49cf0; --accent-fg: #1d1e20; --canvas: #18191b;
+        --bg: #1c1917; --panel: #292524; --surface: #1e293b; --canvas: #1c1917;
+        --fg: #ffffff; --prose: #d6d3d1; --muted: #d1d5db;
+        --border: #4b5563; --border-strong: #6b7280;
+        --accent: #60a5fa; --accent-fg: #1c1917; --accent-bg: #3b82f633; --focus: #60a5fa;
+        --link: #60a5fa; --link-hover: #93c5fd; --link-underline: #3b82f6; --code: #f472b6;
+        --danger: #f87171; --c1-text: #ff7f0e;
       }
     }
     * { box-sizing: border-box; }
+    h2, h3, legend, label, summary, th { color: var(--fg); }
+    a { color: var(--link); text-decoration-color: var(--link-underline); font-weight: 500; }
+    a:hover { color: var(--link-hover); text-decoration-color: var(--link-hover); }
+    code, kbd, samp { font-family: var(--mono); font-size: 0.875em; }
+    code { color: var(--code); }
+    fieldset { min-width: 0; }
+    select { max-width: 100%; }
     body {
       font-family: var(--font);
       margin: 0 auto; padding: 16px; max-width: 780px;
-      background: var(--bg); color: var(--fg); line-height: 1.45;
+      background: var(--bg); color: var(--prose); line-height: 1.5;
     }
-    h1 { font-size: 1.4rem; margin: 0 0 8px; }
-    p.intro { margin: 0 0 14px; }
+    h1 { font-size: 1.875rem; font-weight: 800; line-height: 1.2; color: var(--fg); margin: 0 0 12px; }
+    p.intro { margin: 0 0 16px; line-height: 1.75; max-width: 65ch; }
     .hint { font-size: 0.9rem; color: var(--muted); margin-top: 10px; }
     fieldset {
-      border: 1px solid var(--border); border-radius: 8px;
+      border: 1px solid var(--border); border-radius: 6px;
       margin: 0 0 12px; padding: 10px 12px; background: var(--panel);
     }
-    legend { font-weight: 600; font-size: 0.95rem; padding: 0 6px; }
+    legend { font-weight: 600; font-size: 1rem; padding: 0 6px; }
     label { font-weight: 600; font-size: 0.9rem; }
     .vals { font-weight: normal; color: var(--muted); margin-left: 4px; }
     input[type="range"] { width: 100%; margin: 2px 0 4px; accent-color: var(--accent); }
     button {
-      background: var(--bg); color: var(--fg); border: 1px solid var(--border);
+      background: var(--bg); color: var(--fg); border: 1px solid var(--border-strong);
       border-radius: 6px; padding: 8px 14px; font-size: 1rem; cursor: pointer;
     }
     button.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); font-weight: 600; }
@@ -43,11 +61,13 @@
     .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     @media (max-width: 520px) { .grid2 { grid-template-columns: 1fr; } }
     canvas { display: block; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 6px; margin-top: 10px; background: var(--canvas); }
-    details.more { margin-top: 20px; font-size: 0.9rem; color: var(--muted); }
-    details.more summary { cursor: pointer; font-weight: 600; color: inherit; }
-    details.more h3 { font-size: 0.95rem; margin: 14px 0 4px; }
-    details.more p { margin: 6px 0; }
-    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    details.more { margin-top: 20px; border-radius: 6px; overflow: hidden; background: var(--panel); box-shadow: 0 1px 3px 0 #0000001a, 0 1px 2px -1px #0000001a; color: var(--prose); }
+    details.more summary { cursor: pointer; font-weight: 500; font-size: 1.125rem; color: var(--fg); background: var(--surface); padding: 4px 12px; }
+    details.more > :not(summary) { margin-left: 12px; margin-right: 12px; }
+    details.more > :last-child { margin-bottom: 12px; }
+    details.more h3 { font-size: 1.125rem; font-weight: 600; margin-top: 16px; margin-bottom: 4px; }
+    details.more p { margin-top: 8px; margin-bottom: 8px; line-height: 1.75; max-width: 65ch; }
+    :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
   </style>
 </head>
 <body>
@@ -261,8 +281,8 @@
   // ---- drawing: zoomed output waveform ----
   function theme() {
     var d = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
-    return d ? { bg: "#18191b", grid: "#333436", line: "#cbb8f5", text: "#9b9c9d" }
-             : { bg: "#ffffff", grid: "#e6e6e6", line: "#6a3d9a", text: "#6c6c6c" };
+    return d ? { bg: "#1c1917", grid: "#44403c", line: "#1f77b4", text: "#d1d5db" }
+             : { bg: "#ffffff", grid: "#e5e7eb", line: "#1f77b4", text: "#6b7280" };
   }
   var timeData = new Float32Array(2048);
   function draw() {
