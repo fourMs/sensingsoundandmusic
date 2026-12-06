@@ -988,6 +988,7 @@
   }
   function drawStimulus() {
     var o = prep(el("stim")), g = o.g, now = performance.now();
+    if (!o.w || !o.h) { return; }   // a hidden or not yet laid-out canvas has nothing to draw into
     ensureStimulus(o.w, o.h, o.dpr);
     if (mode === "calibrating") { drawCalibrationTarget(o); return; }
     g.drawImage(stimCache, 0, 0, o.w, o.h);
@@ -1145,6 +1146,7 @@
   el("dlpng").addEventListener("click", function () {
     if (!started) { setStatus("Start the camera first: there is nothing to save yet.", true); return; }
     var c = el("stim"), w = c.clientWidth, h = c.clientHeight, k = 2;
+    if (!w || !h) { return; }
     var out = document.createElement("canvas"); out.width = w * k; out.height = h * k;
     var g = out.getContext("2d"); g.setTransform(k, 0, 0, k, 0, 0);
     ensureStimulus(w, h, c.width / w);
