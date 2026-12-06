@@ -1,5 +1,18 @@
 # TODO
 
+## Done 2026-12-06
+
+- The hand synth (`book/apps/hand-synth/`) has six modes: Simple, the default the book describes,
+  and Additive, Vowel, Ten strings, FM and Wind, which use every tracked point of both hands; a
+  live spectrum, snap to scale, a limiter, and a camera-free self-test (`?selftest`) that passes
+  in all six modes. A clause on the modes in `README-content.md`, `intro.ipynb` and
+  `the-body.ipynb`.
+- All 35 apps follow the book theme (MyST book-theme tokens for the interface, matplotlib's default
+  colour cycle for plots, as in the chapter figures); the spec is `book/apps/STYLE.md`. Checked in
+  headless Chrome at 1280 and 390 px, light and dark: no console errors, no sideways scrolling.
+  The eye tracker no longer throws when the colour scheme changes at load. Pushed and deployed.
+- [ARJ] Try the new hand-synth modes with a camera.
+
 ## Done 2026-12-03
 
 - The brain: a figure "Each method trades time for space" (EEG, MEG, ECoG, fNIRS, fMRI, PET on log axes of temporal and spatial resolution, drawn in the notebook, after Churchland and Sejnowski 1988) and a paragraph that adds PET and ECoG, in "Comparison of brain activity measurement methods". Prompted by the slide "Every method trades time for space" in the HumanLab PhD course deck of 3 December 2026 (EEG and fNIRS part). [Credit the slide's author in the caption? Recommendation: ask David Thornton and Franziska Köder who made it, and add "and a slide by …" if they wish.]
