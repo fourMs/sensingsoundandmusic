@@ -3,45 +3,65 @@
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
-  <meta name="theme-color" content="#111a24"/>
+  <meta name="theme-color" content="#ffffff"/>
   <title>Hand synth</title>
   <style>
     :root {
-      --bg: #ffffff; --fg: #1e1e1e; --muted: #6c6c6c; --panel: #f5f5f5;
-      --border: #d6d6d6; --accent: #6a3d9a; --accent-fg: #ffffff; --canvas: #ffffff;
-      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Open Sans", "Helvetica Neue", sans-serif;
+      --bg: #ffffff; --panel: #f9fafb; --surface: #f3f4f6; --canvas: #ffffff;
+      --fg: #111827; --prose: #44403c; --muted: #6b7280;
+      --border: #e5e7eb; --border-strong: #d1d5db;
+      --accent: #2563eb; --accent-fg: #ffffff; --accent-bg: #eff6ff; --focus: #3b82f6;
+      --link: #1d4ed8; --link-hover: #3b82f6; --link-underline: #60a5fa; --code: #be185d;
+      --danger: #dc2626;
+      --c0: #1f77b4; --c1: #ff7f0e; --c2: #2ca02c; --c3: #d62728; --c4: #9467bd;
+      --c1-text: #b2590a;
+      --font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
       color-scheme: light dark;
-      --accent-2: #a65800; --danger: #b3261e; --track: #e6e6e6; --grid: #e6e6e6;
-      --marker: rgba(166, 88, 0, 0.35);
+      --accent-2: var(--c1);
+      --track: #e5e7eb;
+      --grid: #e5e7eb;
+      --marker: rgba(255, 127, 14, 0.35);
     }
     @media (prefers-color-scheme: dark) {
       :root {
-        --bg: #1d1e20; --fg: #dadadb; --muted: #9b9c9d; --panel: #2e2e33;
-        --border: #414244; --accent: #b49cf0; --accent-fg: #1d1e20; --canvas: #18191b;
-        --accent-2: #f0a24a; --danger: #ff8a80; --track: #333436; --grid: #333436;
-        --marker: rgba(240, 162, 74, 0.35);
+        --bg: #1c1917; --panel: #292524; --surface: #1e293b; --canvas: #1c1917;
+        --fg: #ffffff; --prose: #d6d3d1; --muted: #d1d5db;
+        --border: #4b5563; --border-strong: #6b7280;
+        --accent: #60a5fa; --accent-fg: #1c1917; --accent-bg: #3b82f633; --focus: #60a5fa;
+        --link: #60a5fa; --link-hover: #93c5fd; --link-underline: #3b82f6; --code: #f472b6;
+        --danger: #f87171; --c1-text: #ff7f0e;
+        --track: #44403c;
+        --grid: #44403c;
       }
     }
     * { box-sizing: border-box; }
+    h2, h3, legend, label, summary, th { color: var(--fg); }
+    a { color: var(--link); text-decoration-color: var(--link-underline); font-weight: 500; }
+    a:hover { color: var(--link-hover); text-decoration-color: var(--link-hover); }
+    code, kbd, samp { font-family: var(--mono); font-size: 0.875em; }
+    code { color: var(--code); }
+    fieldset { min-width: 0; }
+    select { max-width: 100%; }
     body {
       max-width: 1040px; margin: 0 auto; padding: 16px;
-      background: var(--bg); color: var(--fg); font: 16px/1.45 var(--font);
+      background: var(--bg); color: var(--prose); font: 16px/1.5 var(--font);
     }
     h1, h2, p { margin-top: 0; }
-    h1 { margin-bottom: 8px; font-size: 1.4rem; }
+    h1 { font-size: 1.875rem; font-weight: 800; line-height: 1.2; color: var(--fg); margin: 0 0 12px; }
     h2 { margin-bottom: 8px; font-size: 1rem; }
     button { font: inherit; }
     .intro { max-width: 720px; margin-bottom: 12px; }
-    .privacy, .panel { border: 1px solid var(--border); border-radius: 8px; background: var(--panel); }
+    .privacy, .panel { border: 1px solid var(--border); border-radius: 6px; background: var(--panel); }
     .privacy { margin-bottom: 12px; padding: 8px 12px; color: var(--muted); font-size: .9rem; }
-    .headphones { margin: 0 0 12px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); color: var(--fg); font-size: .95rem; font-weight: 600; }
+    .headphones { margin: 0 0 12px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--panel); color: var(--fg); font-size: .95rem; font-weight: 600; }
     .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
     .button {
-      min-height: 44px; padding: 8px 14px; border: 1px solid var(--border); border-radius: 6px;
+      min-height: 44px; padding: 8px 14px; border: 1px solid var(--border-strong); border-radius: 6px;
       background: var(--bg); color: var(--fg); cursor: pointer;
     }
     .button.primary { border-color: var(--accent); background: var(--accent); color: var(--accent-fg); font-weight: 600; }
-    .button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
     .button:disabled { opacity: .5; cursor: default; }
     .status { flex: 1 1 250px; min-height: 1.5em; margin: 0; color: var(--muted); font-size: .92rem; }
     .status.error { color: var(--danger); }
@@ -58,33 +78,34 @@
     .empty[hidden] { display: none; }
     .camera-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding: 8px 0 0; color: var(--muted); font-size: .85rem; }
     .meters { display: grid; gap: 12px; }
-    .meter-card { padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); }
+    .meter-card { padding: 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); }
     .meter-title { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 8px; }
     .meter-title h2 { margin: 0; }
-    .value { color: var(--accent); font: 600 1rem/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .pitch-card .value { color: var(--accent-2); }
+    .value { color: var(--c0); font: 600 1rem/1.2 var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .pitch-card .value { color: var(--c1-text); }
     .meter-track { height: 8px; overflow: hidden; border-radius: 4px; background: var(--track); }
-    .meter-fill { width: 0; height: 100%; background: var(--accent); transition: width .08s linear; }
+    .meter-fill { width: 0; height: 100%; background: var(--c0); transition: width .08s linear; }
     .pitch-card .meter-fill { background: var(--accent-2); }
     .meter-note { margin: 8px 0 0; color: var(--muted); font-size: .85rem; }
     .mapping { display: grid; gap: 8px; margin-top: 12px; }
     .mapping div { display: flex; align-items: flex-start; gap: 8px; font-size: .9rem; }
-    .mapping b { flex: 0 0 auto; min-width: 1.4em; color: var(--accent); }
-    .mapping div:nth-child(2) b { color: var(--accent-2); }
+    .mapping b { flex: 0 0 auto; min-width: 1.4em; color: var(--c0); }
+    .mapping div:nth-child(2) b { color: var(--c1-text); }
     .tips { margin: 12px 0 0; color: var(--muted); font-size: .9rem; }
     .artists { margin-top: 12px; }
     .artists p { margin-bottom: 0; color: var(--muted); }
     .credit { margin: 16px 0 0; color: var(--muted); font-size: .85rem; }
-    a { color: var(--accent); }
     @media (max-width: 700px) { .layout { grid-template-columns: 1fr; } .meters { grid-template-columns: 1fr 1fr; } .mapping, .tips { grid-column: 1 / -1; } }
     @media (max-width: 440px) { .meters { grid-template-columns: 1fr; } }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; } }
-    details.more { margin-top: 20px; font-size: 0.9rem; color: var(--muted); }
-    details.more summary { cursor: pointer; font-weight: 600; color: inherit; }
-    details.more h3 { font-size: 0.95rem; margin: 14px 0 4px; }
-    details.more p { margin: 6px 0; }
+    details.more { margin-top: 20px; border-radius: 6px; overflow: hidden; background: var(--panel); box-shadow: 0 1px 3px 0 #0000001a, 0 1px 2px -1px #0000001a; color: var(--prose); }
+    details.more summary { cursor: pointer; font-weight: 500; font-size: 1.125rem; color: var(--fg); background: var(--surface); padding: 4px 12px; }
+    details.more > :not(summary) { margin-left: 12px; margin-right: 12px; }
+    details.more > :last-child { margin-bottom: 12px; }
+    details.more h3 { font-size: 1.125rem; font-weight: 600; margin-top: 16px; margin-bottom: 4px; }
+    details.more p { margin-top: 8px; margin-bottom: 8px; line-height: 1.75; max-width: 65ch; }
     /* added with the synthesis modes: only what the new controls need */
-    .mode[aria-pressed="true"], #snap[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--accent-fg); }
+    .mode[aria-pressed="true"], #snap[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-bg); color: var(--accent); }
     .spectrum-stage { margin-top: 8px; }
     #spectrum { aspect-ratio: 640 / 150; }
   </style>
@@ -806,7 +827,7 @@
       }
       analyser.getFloatFrequencyData(specData);
       var binHz = actx.sampleRate / analyser.fftSize;
-      sctx.beginPath(); sctx.strokeStyle = cssVar("--accent"); sctx.lineWidth = 1.5;
+      sctx.beginPath(); sctx.strokeStyle = cssVar("--c0"); sctx.lineWidth = 1.5;
       var started = false;
       for (var i = Math.max(1, Math.floor(lo / binHz)); i < specData.length && i * binHz <= hi; i++) {
         var y = (H - 16) * (1 - clamp((specData[i] + 100) / 80, 0, 1));
@@ -817,8 +838,8 @@
     }
     function drawOverlay(res, w, h) {
       var hands = res.hands, F = res.F;
-      if (hands.right) { drawHand(hands.right, "#b49cf0", "RIGHT", w, h, F.right); }
-      if (hands.left) { drawHand(hands.left, "#f0a24a", "LEFT", w, h, F.left); }
+      if (hands.right) { drawHand(hands.right, "#1f77b4", "RIGHT", w, h, F.right); }
+      if (hands.left) { drawHand(hands.left, "#ff7f0e", "LEFT", w, h, F.left); }
       if (mode === "simple") {
         if (hands.right) { lineBetween(hands.right[4], hands.right[8], w, h, "#ffffff", 2); }
         if (hands.right && hands.left) { lineBetween(hands.right[5], hands.left[5], w, h, "#fff1cf", 2); }

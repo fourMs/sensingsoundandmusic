@@ -6,39 +6,62 @@
   <title>Body tracker</title>
   <style>
     :root {
-      --bg: #ffffff; --fg: #1e1e1e; --muted: #6c6c6c; --panel: #f5f5f5;
-      --border: #d6d6d6; --accent: #6a3d9a; --accent-fg: #ffffff; --canvas: #ffffff;
-      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Open Sans", "Helvetica Neue", sans-serif;
+      --bg: #ffffff; --panel: #f9fafb; --surface: #f3f4f6; --canvas: #ffffff;
+      --fg: #111827; --prose: #44403c; --muted: #6b7280;
+      --border: #e5e7eb; --border-strong: #d1d5db;
+      --accent: #2563eb; --accent-fg: #ffffff; --accent-bg: #eff6ff; --focus: #3b82f6;
+      --link: #1d4ed8; --link-hover: #3b82f6; --link-underline: #60a5fa; --code: #be185d;
+      --danger: #dc2626;
+      --c0: #1f77b4; --c1: #ff7f0e; --c2: #2ca02c; --c3: #d62728; --c4: #9467bd;
+      --c1-text: #b2590a;
+      --font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
       color-scheme: light dark;
-      --grid: #e6e6e6; --cl: #a65800; --cr: #a3127a; --other: #b5b5b5; --error: #a8322b;
+      --grid: #e5e7eb;
+      --cl: var(--c0);
+      --cr: var(--c1);
+      --other: #9ca3af;
+      --error: var(--danger);
     }
     @media (prefers-color-scheme: dark) {
       :root {
-        --bg: #1d1e20; --fg: #dadadb; --muted: #9b9c9d; --panel: #2e2e33;
-        --border: #414244; --accent: #b49cf0; --accent-fg: #1d1e20; --canvas: #18191b;
-        --grid: #333436; --cl: #f0a24a; --cr: #ef7ac8; --other: #4a4a4c; --error: #ef8a80;
+        --bg: #1c1917; --panel: #292524; --surface: #1e293b; --canvas: #1c1917;
+        --fg: #ffffff; --prose: #d6d3d1; --muted: #d1d5db;
+        --border: #4b5563; --border-strong: #6b7280;
+        --accent: #60a5fa; --accent-fg: #1c1917; --accent-bg: #3b82f633; --focus: #60a5fa;
+        --link: #60a5fa; --link-hover: #93c5fd; --link-underline: #3b82f6; --code: #f472b6;
+        --danger: #f87171; --c1-text: #ff7f0e;
+        --grid: #44403c;
+        --other: #57534e;
       }
     }
     * { box-sizing: border-box; }
+    h2, h3, legend, label, summary, th { color: var(--fg); }
+    a { color: var(--link); text-decoration-color: var(--link-underline); font-weight: 500; }
+    a:hover { color: var(--link-hover); text-decoration-color: var(--link-hover); }
+    code, kbd, samp { font-family: var(--mono); font-size: 0.875em; }
+    code { color: var(--code); }
+    fieldset { min-width: 0; }
+    select { max-width: 100%; }
     body {
       font-family: var(--font);
       margin: 0 auto; padding: 16px; max-width: 780px;
-      background: var(--bg); color: var(--fg); line-height: 1.45;
+      background: var(--bg); color: var(--prose); line-height: 1.5;
     }
-    h1 { font-size: 1.4rem; margin: 0 0 8px; }
+    h1 { font-size: 1.875rem; font-weight: 800; line-height: 1.2; color: var(--fg); margin: 0 0 12px; }
     h2 { font-size: 0.95rem; margin: 10px 0 0; font-weight: 600; }
-    p.intro { margin: 0 0 14px; }
+    p.intro { margin: 0 0 16px; line-height: 1.75; max-width: 65ch; }
     .hint { font-size: 0.9rem; color: var(--muted); }
     span.hint { display: block; margin-top: 6px; }
     .privacy {
-      border: 1px solid var(--border); border-radius: 8px; background: var(--panel);
+      border: 1px solid var(--border); border-radius: 6px; background: var(--panel);
       padding: 8px 12px; margin: 0 0 14px; font-size: 0.9rem; color: var(--muted);
     }
     fieldset {
-      border: 1px solid var(--border); border-radius: 8px;
+      border: 1px solid var(--border); border-radius: 6px;
       margin: 0 0 12px; padding: 10px 12px; background: var(--panel); min-width: 0;
     }
-    legend { font-weight: 600; font-size: 0.95rem; padding: 0 6px; }
+    legend { font-weight: 600; font-size: 1rem; padding: 0 6px; }
     [hidden] { display: none !important; }
     label { display: block; font-weight: 600; font-size: 0.9rem; margin: 8px 0 2px; }
     label.check { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-weight: normal; }
@@ -46,14 +69,14 @@
     input[type="range"] { width: 100%; margin: 2px 0 4px; accent-color: var(--accent); }
     select { font: inherit; padding: 4px 6px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg); color: var(--fg); }
     button {
-      background: var(--bg); color: var(--fg); border: 1px solid var(--border);
+      background: var(--bg); color: var(--fg); border: 1px solid var(--border-strong);
       border-radius: 6px; padding: 8px 14px; font-size: 1rem; cursor: pointer;
     }
     button.small { padding: 4px 10px; font-size: 0.9rem; }
     button.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); font-weight: 600; }
-    button[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+    button[aria-pressed="true"] { background: var(--accent-bg); color: var(--accent); border-color: var(--accent); }
     button:disabled { opacity: 0.5; cursor: default; }
-    button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
     .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
     .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 16px; align-items: start; }
     @media (max-width: 560px) { .grid2 { grid-template-columns: 1fr; } }
@@ -66,11 +89,12 @@
     .readout { font-size: 0.95rem; margin: 6px 0 0; font-variant-numeric: tabular-nums; }
     .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     .credit { font-size: 0.85rem; color: var(--muted); margin-top: 18px; }
-    a { color: var(--accent); }
-    details.more { margin-top: 20px; font-size: 0.9rem; color: var(--muted); }
-    details.more summary { cursor: pointer; font-weight: 600; color: inherit; }
-    details.more h3 { font-size: 0.95rem; margin: 14px 0 4px; }
-    details.more p { margin: 6px 0; }
+    details.more { margin-top: 20px; border-radius: 6px; overflow: hidden; background: var(--panel); box-shadow: 0 1px 3px 0 #0000001a, 0 1px 2px -1px #0000001a; color: var(--prose); }
+    details.more summary { cursor: pointer; font-weight: 500; font-size: 1.125rem; color: var(--fg); background: var(--surface); padding: 4px 12px; }
+    details.more > :not(summary) { margin-left: 12px; margin-right: 12px; }
+    details.more > :last-child { margin-bottom: 12px; }
+    details.more h3 { font-size: 1.125rem; font-weight: 600; margin-top: 16px; margin-bottom: 4px; }
+    details.more p { margin-top: 8px; margin-bottom: 8px; line-height: 1.75; max-width: 65ch; }
   </style>
 </head>
 <body>
@@ -186,7 +210,7 @@
   var GROUPS = {
     wrists: [[15, "left wrist", "--cl"], [16, "right wrist", "--cr"]],
     ankles: [[27, "left ankle", "--cl"], [28, "right ankle", "--cr"]],
-    nose: [[0, "nose", "--accent"]],
+    nose: [[0, "nose", "--c0"]],
     hips: [[23, "left hip", "--cl"], [24, "right hip", "--cr"]]
   };
   var PLOT_S = 10, TRAIL_S = 2, KEEP_S = 30, VIS_MIN = 0.5;
@@ -365,7 +389,7 @@
     if (!source) {
       if (!hist.length) {
         g.fillStyle = "#000"; g.fillRect(0, 0, w, h);
-        g.fillStyle = "#d6d6d6"; g.font = "18px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+        g.fillStyle = "#e5e7eb"; g.font = "18px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
         g.fillText("Press Start camera or open a video file", w / 2, h / 2);
       }
       return;
@@ -419,7 +443,7 @@
     }
   }
   // bright versions of the side colours, readable on any camera picture
-  function trailColour(v) { return v === "--cl" ? "#ff9a4d" : v === "--cr" ? "#c79bff" : "#5cc8f0"; }
+  function trailColour(v) { return v === "--cr" ? "#ff9a4d" : "#5cc8f0"; }
 
   function tAxis(g, mL, pw, mT, ph, H) {
     g.strokeStyle = css("--grid"); g.fillStyle = css("--muted"); g.lineWidth = 1; g.textAlign = "center";
