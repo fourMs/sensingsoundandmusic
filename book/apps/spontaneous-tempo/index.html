@@ -6,18 +6,20 @@
   <title>Spontaneous tempo</title>
   <style>
     :root {
-      --bg: #fdfdfd; --fg: #1c1e21; --muted: #5a6069; --panel: #f1f2f4;
-      --border: #c9ccd1; --accent: #0b6e99; --accent-fg: #ffffff; --canvas: #ffffff;
+      --bg: #ffffff; --fg: #1e1e1e; --muted: #6c6c6c; --panel: #f5f5f5;
+      --border: #d6d6d6; --accent: #6a3d9a; --accent-fg: #ffffff; --canvas: #ffffff;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Open Sans", "Helvetica Neue", sans-serif;
+      color-scheme: light dark;
     }
     @media (prefers-color-scheme: dark) {
       :root {
-        --bg: #15171b; --fg: #e6e7e9; --muted: #9aa0a8; --panel: #20242b;
-        --border: #3a3f47; --accent: #4da3c7; --accent-fg: #0d1117; --canvas: #101216;
+        --bg: #1d1e20; --fg: #dadadb; --muted: #9b9c9d; --panel: #2e2e33;
+        --border: #414244; --accent: #b49cf0; --accent-fg: #1d1e20; --canvas: #18191b;
       }
     }
     * { box-sizing: border-box; }
     body {
-      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-family: var(--font);
       margin: 0 auto; padding: 16px; max-width: 780px;
       background: var(--bg); color: var(--fg); line-height: 1.45;
     }
@@ -66,6 +68,7 @@
     details.more summary { cursor: pointer; font-weight: 600; color: inherit; }
     details.more h3 { font-size: 0.95rem; margin: 14px 0 4px; }
     details.more p { margin: 6px 0; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   </style>
 </head>
 <body>
@@ -313,8 +316,8 @@
   // ---- plot: IOI against time ----
   function theme() {
     var d = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
-    return d ? { bg: "#101216", grid: "#2a2f37", dot: "#4da3c7", mean: "#e08a4f", band: "rgba(224,138,79,0.15)", text: "#9aa0a8" }
-             : { bg: "#ffffff", grid: "#e3e5e8", dot: "#0b6e99", mean: "#c2571a", band: "rgba(194,87,26,0.12)", text: "#5a6069" };
+    return d ? { bg: "#18191b", grid: "#333436", dot: "#b49cf0", mean: "#f0a24a", band: "rgba(240,162,74,0.15)", text: "#9b9c9d" }
+             : { bg: "#ffffff", grid: "#e6e6e6", dot: "#6a3d9a", mean: "#a65800", band: "rgba(166,88,0,0.12)", text: "#6c6c6c" };
   }
   function drawPlot(live) {
     var th = theme();

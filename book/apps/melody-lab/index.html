@@ -6,20 +6,22 @@
   <title>Melody lab</title>
   <style>
     :root {
-      --bg: #fdfdfd; --fg: #1c1e21; --muted: #5a6069; --panel: #f1f2f4;
-      --border: #c9ccd1; --accent: #0b6e99; --accent-fg: #ffffff; --canvas: #ffffff;
-      --beat: #e8eaed; --now: #c2571a;
+      --bg: #ffffff; --fg: #1e1e1e; --muted: #6c6c6c; --panel: #f5f5f5;
+      --border: #d6d6d6; --accent: #6a3d9a; --accent-fg: #ffffff; --canvas: #ffffff;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Open Sans", "Helvetica Neue", sans-serif;
+      color-scheme: light dark;
+      --beat: #ebebeb; --now: #a65800;
     }
     @media (prefers-color-scheme: dark) {
       :root {
-        --bg: #15171b; --fg: #e6e7e9; --muted: #9aa0a8; --panel: #20242b;
-        --border: #3a3f47; --accent: #4da3c7; --accent-fg: #0d1117; --canvas: #101216;
-        --beat: #262b33; --now: #e08a4f;
+        --bg: #1d1e20; --fg: #dadadb; --muted: #9b9c9d; --panel: #2e2e33;
+        --border: #414244; --accent: #b49cf0; --accent-fg: #1d1e20; --canvas: #18191b;
+        --beat: #2c2d30; --now: #f0a24a;
       }
     }
     * { box-sizing: border-box; }
     body {
-      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-family: var(--font);
       margin: 0 auto; padding: 16px; max-width: 780px;
       background: var(--bg); color: var(--fg); line-height: 1.45;
     }
@@ -60,7 +62,8 @@
     details.more summary { cursor: pointer; font-weight: 600; color: inherit; }
     details.more h3 { font-size: 0.95rem; margin: 14px 0 4px; }
     details.more p { margin: 6px 0; }
-</style>
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  </style>
 </head>
 <body>
   <h1>Melody lab</h1>
