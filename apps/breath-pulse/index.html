@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Breath and pulse</title>
+  <style>
+    :root {
+      --bg: #ffffff; --panel: #f9fafb; --surface: #f3f4f6; --canvas: #ffffff;
+      --fg: #111827; --prose: #44403c; --muted: #6b7280;
+      --border: #e5e7eb; --border-strong: #d1d5db;
+      --accent: #2563eb; --accent-fg: #ffffff; --accent-bg: #eff6ff; --focus: #3b82f6;
+      --link: #1d4ed8; --link-hover: #3b82f6; --link-underline: #60a5fa; --code: #be185d;
+      --danger: #dc2626;
+      --c0: #1f77b4; --c1: #ff7f0e; --c2: #2ca02c; --c3: #d62728; --c4: #9467bd;
+      --c1-text: #b2590a;
+      --font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      color-scheme: light dark;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1c1917; --panel: #292524; --surface: #1e293b; --canvas: #1c1917;
+        --fg: #ffffff; --prose: #d6d3d1; --muted: #d1d5db;
+        --border: #4b5563; --border-strong: #6b7280;
+        --accent: #60a5fa; --accent-fg: #1c1917; --accent-bg: #3b82f633; --focus: #60a5fa;
+        --link: #60a5fa; --link-hover: #93c5fd; --link-underline: #3b82f6; --code: #f472b6;
+        --danger: #f87171; --c1-text: #ff7f0e;
+      }
+    }
+    * { box-sizing: border-box; }
+    h2, h3, legend, label, summary, th { color: var(--fg); }
+    a { color: var(--link); text-decoration-color: var(--link-underline); font-weight: 500; }
+    a:hover { color: var(--link-hover); text-decoration-color: var(--link-hover); }
+    code, kbd, samp { font-family: var(--mono); font-size: 0.875em; }
+    code { color: var(--code); }
+    fieldset { min-width: 0; }
+    select { max-width: 100%; }
+    body {
+      font-family: var(--font);
+      margin: 0 auto; padding: 16px; max-width: 780px;
+      background: var(--bg); color: var(--prose); line-height: 1.5;
+    }
+    h1 { font-size: 1.875rem; font-weight: 800; line-height: 1.2; color: var(--fg); margin: 0 0 12px; }
+    p.intro { margin: 0 0 16px; line-height: 1.75; max-width: 65ch; }
+    .hint { font-size: 0.9rem; color: var(--muted); margin-top: 10px; }
+    .privacy {
+      border: 1px solid var(--border); border-radius: 6px; background: var(--panel);
+      padding: 8px 12px; margin: 0 0 14px; font-size: 0.9rem; color: var(--muted);
+    }
+    fieldset {
+      border: 1px solid var(--border); border-radius: 6px;
+      margin: 0 0 12px; padding: 10px 12px; background: var(--panel);
+    }
+    legend { font-weight: 600; font-size: 1rem; padding: 0 6px; }
+    label { font-weight: 600; font-size: 0.9rem; }
+    .vals { font-weight: normal; color: var(--muted); margin-left: 4px; }
+    input[type="range"] { width: 100%; margin: 2px 0 4px; accent-color: var(--accent); }
+    input[type="number"], input[type="text"] {
+      background: var(--bg); color: var(--fg); border: 1px solid var(--border-strong);
+      border-radius: 6px; padding: 6px 8px; font-size: 1rem;
+    }
+    input[type="number"] { width: 90px; }
+    button {
+      background: var(--bg); color: var(--fg); border: 1px solid var(--border-strong);
+      border-radius: 6px; padding: 8px 14px; font-size: 1rem; cursor: pointer;
+    }
+    button.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); font-weight: 600; }
+    button:disabled { opacity: 0.5; cursor: default; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
+    .bigtime { font-size: 2rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .phase { font-size: 1.1rem; font-weight: 600; min-height: 1.5em; }
+    canvas { display: block; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 6px; margin-top: 10px; background: var(--canvas); }
+    table { border-collapse: collapse; margin-top: 10px; width: 100%; font-size: 0.9rem; }
+    th, td { border: 0; border-bottom: 1px solid var(--border); padding: 4px 8px; text-align: left; }
+    th { background: var(--bg); border-bottom-color: var(--border-strong); }
+    details.more { margin-top: 20px; border-radius: 6px; overflow: hidden; background: var(--panel); box-shadow: 0 1px 3px 0 #0000001a, 0 1px 2px -1px #0000001a; color: var(--prose); }
+    details.more summary { cursor: pointer; font-weight: 500; font-size: 1.125rem; color: var(--fg); background: var(--surface); padding: 4px 12px; }
+    details.more > :not(summary) { margin-left: 12px; margin-right: 12px; }
+    details.more > :last-child { margin-bottom: 12px; }
+    details.more h3 { font-size: 1.125rem; font-weight: 600; margin-top: 16px; margin-bottom: 4px; }
+    details.more p { margin-top: 8px; margin-bottom: 8px; line-height: 1.75; max-width: 65ch; }
+    :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  </style>
+</head>
+<body>
+  <h1>Breath and pulse</h1>
+  <p class="intro">Breathe at the set pace, then count your pulse and log it under different conditions.</p>
+  <p class="privacy">Nothing leaves this page.</p>
+
+  <fieldset>
+    <legend>Paced breathing guide</legend>
+    <label>Pace <span class="vals" id="pacedisp"></span></label>
+    <input type="range" id="pace" min="4" max="8" step="0.5" value="6" aria-label="Breathing pace in breaths per minute"/>
+    <div class="row">
+      <button type="button" id="guide" class="primary">Start guide</button>
+      <span class="phase" id="phase"></span>
+    </div>
+    <canvas id="circle" width="900" height="300" aria-label="Expanding and contracting breathing circle"></canvas>
+  </fieldset>
+
+  <fieldset>
+    <legend>Pulse counter</legend>
+    <p style="margin:0 0 8px;">Find your pulse first. Press the button, count beats for 30 seconds between the two beeps, then type the count. The app doubles it to beats per minute and adds it to the table.</p>
+    <div class="row">
+      <button type="button" id="count30" class="primary">Start 30 s count (with beeps)</button>
+      <span class="bigtime" id="countdown"></span>
+    </div>
+    <div class="row" id="entryrow" style="display:none;">
+      <label for="beats" style="margin:0;">Beats counted:</label>
+      <input type="number" id="beats" min="0" max="150" step="1" aria-label="Number of beats counted"/>
+      <label for="cond" style="margin:0;">Condition:</label>
+      <input type="text" id="cond" placeholder="e.g. rest, after fast music" aria-label="Condition label"/>
+      <button type="button" id="log">Add to table</button>
+    </div>
+    <div id="tablehost"></div>
+  </fieldset>
+
+  <p class="hint">This is a classroom exercise, not a medical measurement.</p>
+
+  <details class="more">
+  <summary>More about this app</summary>
+  <h3>How it works</h3>
+  <p>Your breathing and your heartbeat are coupled: the pulse speeds up slightly on the in-breath and slows on the out-breath, and slow paced breathing calms both. The numbers you type are kept in memory only and disappear when you close or reload the tab.</p>
+  <h3>Things to try</h3>
+  <p>For most people a few minutes of breathing at 4 to 6 breaths per minute visibly lowers the pulse, and lively music nudges it the other way. Try it at rest, after slow music and after fast music. The differences are small, so count carefully.</p>
+  </details>
+
+  <script>
+(function () {
+  "use strict";
+  var ctx = null, master = null;
+  var guideOn = false;
+  var breathPhase = 0; // 0..1, one full breath cycle
+  var lastTime = null;
+  var counting = false;
+  var countEnd = 0;
+  var entries = [];
+
+  var el = function (id) { return document.getElementById(id); };
+  var paceEl = el("pace");
+  var canvas = el("circle"), c2d = canvas.getContext("2d");
+
+  // ---- audio: only two beeps, created after a user gesture ----
+  function ensureAudio() {
+    if (!ctx) {
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      master = ctx.createGain();
+      master.gain.value = 0.25;
+      master.connect(ctx.destination);
+    }
+    if (ctx.state === "suspended") { ctx.resume(); }
+  }
+  function beep(t, freq, dur) {
+    var o = ctx.createOscillator();
+    o.type = "sine";
+    o.frequency.value = freq;
+    var g = ctx.createGain();
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(0.8, t + 0.01);
+    g.gain.setTargetAtTime(0, t + dur, 0.03);
+    o.connect(g);
+    g.connect(master);
+    o.start(t);
+    o.stop(t + dur + 0.15);
+  }
+
+  // ---- breathing guide ----
+  function updatePace() {
+    el("pacedisp").textContent = parseFloat(paceEl.value).toFixed(1) + " breaths per minute";
+  }
+  function guideToggle() {
+    guideOn = !guideOn;
+    el("guide").textContent = guideOn ? "Stop guide" : "Start guide";
+    el("guide").classList.toggle("primary", !guideOn);
+    if (!guideOn) { el("phase").textContent = ""; }
+  }
+
+  function theme() {
+    var d = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    return d ? { bg: "#1c1917", grid: "#44403c", fill: "#1f77b4", text: "#d1d5db" }
+             : { bg: "#ffffff", grid: "#e5e7eb", fill: "#1f77b4", text: "#6b7280" };
+  }
+
+  function tick(now) {
+    requestAnimationFrame(tick);
+    var dt = lastTime === null ? 0 : Math.min(0.1, (now - lastTime) / 1000);
+    lastTime = now;
+    if (guideOn) {
+      breathPhase += dt * parseFloat(paceEl.value) / 60;
+      breathPhase -= Math.floor(breathPhase);
+      el("phase").textContent = breathPhase < 0.5 ? "Breathe in..." : "Breathe out...";
+    }
+    // draw circle
+    var th = theme();
+    var w = canvas.width, h = canvas.height;
+    c2d.fillStyle = th.bg;
+    c2d.fillRect(0, 0, w, h);
+    var minR = h * 0.12, maxR = h * 0.42;
+    // smooth in-out: raised cosine over the cycle
+    var x = guideOn ? 0.5 - 0.5 * Math.cos(2 * Math.PI * breathPhase) : 0.25;
+    var r = minR + (maxR - minR) * x;
+    c2d.strokeStyle = th.grid;
+    c2d.beginPath(); c2d.arc(w / 2, h / 2, maxR, 0, 2 * Math.PI); c2d.stroke();
+    c2d.fillStyle = th.fill;
+    c2d.globalAlpha = 0.75;
+    c2d.beginPath(); c2d.arc(w / 2, h / 2, r, 0, 2 * Math.PI); c2d.fill();
+    c2d.globalAlpha = 1;
+    // countdown text on the canvas too, so eyes can stay in one place
+    if (counting) {
+      var left = Math.max(0, (countEnd - performance.now()) / 1000);
+      c2d.fillStyle = th.text;
+      c2d.font = "24px system-ui, sans-serif";
+      c2d.fillText(left.toFixed(0) + " s", w / 2 - 18, h / 2 + 8);
+    }
+  }
+
+  // ---- pulse counter ----
+  function startCount() {
+    if (counting) { return; }
+    ensureAudio();
+    counting = true;
+    countEnd = performance.now() + 30000;
+    beep(ctx.currentTime + 0.05, 880, 0.15);
+    beep(ctx.currentTime + 30.05, 660, 0.4);
+    el("count30").disabled = true;
+    el("entryrow").style.display = "none";
+    var iv = setInterval(function () {
+      var left = Math.max(0, (countEnd - performance.now()) / 1000);
+      el("countdown").textContent = left.toFixed(0) + " s";
+      if (left <= 0) {
+        clearInterval(iv);
+        counting = false;
+        el("countdown").textContent = "";
+        el("count30").disabled = false;
+        el("entryrow").style.display = "";
+        el("beats").focus();
+      }
+    }, 200);
+  }
+
+  function renderTable() {
+    if (!entries.length) { el("tablehost").innerHTML = ""; return; }
+    var html = "<table><tr><th>#</th><th>Condition</th><th>Beats in 30 s</th><th>bpm</th></tr>";
+    for (var i = 0; i < entries.length; i++) {
+      html += "<tr><td>" + (i + 1) + "</td><td>" + entries[i].cond +
+        "</td><td>" + entries[i].beats + "</td><td>" + entries[i].bpm + "</td></tr>";
+    }
+    el("tablehost").innerHTML = html + "</table>";
+  }
+
+  function logEntry() {
+    var beats = parseInt(el("beats").value, 10);
+    if (isNaN(beats) || beats < 0) { return; }
+    var cond = el("cond").value.trim() || "unlabelled";
+    // keep it text-only in the table
+    cond = cond.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    entries.push({ cond: cond, beats: beats, bpm: beats * 2 });
+    el("beats").value = "";
+    el("entryrow").style.display = "none";
+    renderTable();
+  }
+
+  // ---- wiring ----
+  el("guide").addEventListener("click", guideToggle);
+  el("count30").addEventListener("click", startCount);
+  el("log").addEventListener("click", logEntry);
+  paceEl.addEventListener("input", updatePace);
+  updatePace();
+  requestAnimationFrame(tick);
+})();
+  </script>
+</body>
+</html>
