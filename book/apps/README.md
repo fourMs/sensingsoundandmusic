@@ -10,3 +10,6 @@ GPL-3.0), which was vendored here until October 2026.
 
 These apps are copied into the deployed site under `/apps/` by the build
 (see `.github/workflows/deploy.yml` and `scripts/verify-book-build.sh`).
+
+How the apps look (palette, type, controls, figures) is set in `STYLE.md`; each app carries
+those rules inline so that it stays a single offline file.
