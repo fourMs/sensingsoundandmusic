@@ -116,11 +116,22 @@ build.
   horizontal motion balance as stereo panning, with a limiter. Based on
   webvideosonifyer (https://github.com/alexarje/webvideosonifyer). Chapter:
   *The body*.
-- `hand-synth/` — a webcam synth using MediaPipe Hand Landmarker: right
-  thumb–index pinch controls loudness and the distance between left and right
-  index knuckles controls pitch. Camera frames are processed in the browser;
-  the MediaPipe runtime and model are downloaded when the app starts. Chapter:
-  *The body*.
+- `hand-synth/` — a webcam synth using MediaPipe Hand Landmarker. In the
+  default Simple mode, right thumb–index pinch controls loudness and the
+  distance between left and right index knuckles controls pitch. Five more
+  modes use features of all 21 points per hand (finger extension, pinch,
+  openness, palm position, roll, finger spread, distance between the hands,
+  all in hand-size units): Additive (ten fingers are ten partials, hand
+  distance stretches them towards a bell), Vowel (sawtooth through three
+  formant filters moved by the right hand), Ten strings (each extended
+  fingertip a pentatonic voice, a quick flick plucks), FM (raised fingers pick
+  the ratio, pinch the index) and Wind (finger spreads open noise bands). A
+  snap-to-scale toggle, a live log-frequency spectrum and a limiter on the
+  output. Opening the page with `?selftest` runs synthetic hands through every
+  mode without a camera and logs the level per mode to the console; `?mode=fm`
+  and the like opens a mode directly. Camera frames are processed in the
+  browser; the MediaPipe runtime and model are downloaded when the app starts.
+  Chapter: *The body*.
 - `body-tracker/` — markerless pose estimation with MediaPipe Pose Landmarker
   (lite model) on the webcam or a local video file: the 33-point skeleton on
   the picture, with a spatial view (fading trails of wrists, ankles, nose, or

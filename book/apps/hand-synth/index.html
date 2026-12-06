@@ -78,13 +78,17 @@
     details.more summary { cursor: pointer; font-weight: 600; color: inherit; }
     details.more h3 { font-size: 0.95rem; margin: 14px 0 4px; }
     details.more p { margin: 6px 0; }
+    /* added with the synthesis modes: only what the new controls need */
+    .mode[aria-pressed="true"], #snap[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); color: var(--accent); }
+    .spectrum-stage { margin-top: 10px; }
+    #spectrum { aspect-ratio: 640 / 150; }
   </style>
 </head>
 <body>
   <header>
     <p class="eyebrow">Gesture-controlled sound</p>
     <h1>Hand synth</h1>
-    <p class="intro">Pinch your right thumb and index finger for loudness; move your hands apart for pitch.</p>
+    <p class="intro">Pinch your right thumb and index finger for loudness; move your hands apart for pitch. The other modes let you sculpt the sound with every finger.</p>
   </header>
 
   <p class="headphones">Use headphones and start at a low listening level.</p>
@@ -93,7 +97,16 @@
   <div class="controls">
     <button type="button" id="start" class="button primary">Start camera and synth</button>
     <button type="button" id="mute" class="button" aria-pressed="false" disabled>Mute</button>
+    <button type="button" id="snap" class="button" aria-pressed="false">Snap to scale</button>
     <p id="status" class="status" role="status" aria-live="polite">Allow camera access to begin.</p>
+  </div>
+  <div class="controls" id="modes" role="group" aria-label="Synthesis mode">
+    <button type="button" class="button mode" data-mode="simple" aria-pressed="true">Simple</button>
+    <button type="button" class="button mode" data-mode="additive" aria-pressed="false">Additive</button>
+    <button type="button" class="button mode" data-mode="vowel" aria-pressed="false">Vowel</button>
+    <button type="button" class="button mode" data-mode="strings" aria-pressed="false">Ten strings</button>
+    <button type="button" class="button mode" data-mode="fm" aria-pressed="false">FM</button>
+    <button type="button" class="button mode" data-mode="wind" aria-pressed="false">Wind</button>
   </div>
 
   <main class="layout">
@@ -106,23 +119,26 @@
         <canvas id="view" width="640" height="480" aria-label="Mirrored camera view with detected hand landmarks"></canvas>
         <div id="empty" class="empty"><div><strong>Ready when you are</strong><br/>Place both hands in view, palms facing the camera.</div></div>
       </div>
+      <div class="stage spectrum-stage">
+        <canvas id="spectrum" width="640" height="150" aria-label="Live spectrum of the sound on a logarithmic frequency axis from 30 Hz to 10 kHz"></canvas>
+      </div>
       <div class="camera-foot"><span id="hands">Right hand: waiting · Left hand: waiting</span><span>Keep both hands in frame</span></div>
     </section>
 
     <section class="panel" aria-label="Synth controls">
       <div class="meters">
         <div class="meter-card">
-          <div class="meter-title"><h2>Right-hand pinch</h2><span id="volume-value" class="value">—</span></div>
-          <div class="meter-track" role="meter" aria-label="Right-hand pinch loudness" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="volume-meter" class="meter-fill"></div></div>
-          <p class="meter-note">Thumb tip ↔ index tip sets loudness</p>
+          <div class="meter-title"><h2 id="meter-a-title">Right-hand pinch</h2><span id="volume-value" class="value">—</span></div>
+          <div class="meter-track" id="meter-a-track" role="meter" aria-label="Right-hand pinch loudness" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="volume-meter" class="meter-fill"></div></div>
+          <p class="meter-note" id="meter-a-note">Thumb tip ↔ index tip sets loudness</p>
         </div>
         <div class="meter-card pitch-card">
-          <div class="meter-title"><h2>Index-knuckle span</h2><span id="pitch-value" class="value">—</span></div>
-          <div class="meter-track" role="meter" aria-label="Distance between index fingers, controlling pitch" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="pitch-meter" class="meter-fill"></div></div>
-          <p class="meter-note">Left index knuckle ↔ right index knuckle sets pitch</p>
+          <div class="meter-title"><h2 id="meter-b-title">Index-knuckle span</h2><span id="pitch-value" class="value">—</span></div>
+          <div class="meter-track" id="meter-b-track" role="meter" aria-label="Distance between index fingers, controlling pitch" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="pitch-meter" class="meter-fill"></div></div>
+          <p class="meter-note" id="meter-b-note">Left index knuckle ↔ right index knuckle sets pitch</p>
         </div>
 
-        <div class="mapping" aria-label="Gesture mapping">
+        <div class="mapping" id="mapping" aria-label="Gesture mapping">
           <div><b>1</b><span>Open the right-hand pinch for a louder sound; close it for silence.</span></div>
           <div><b>2</b><span>Move your hands apart for a higher pitch and together for a lower pitch.</span></div>
         </div>
@@ -134,7 +150,14 @@
   <details class="more">
   <summary>More about this app</summary>
   <h3>How it works</h3>
-  <p>A webcam and MediaPipe track both hands. The distance between the right thumb tip and index tip sets the loudness of a continuous sine tone, and the distance between the two index knuckles sets its pitch. On first use, the MediaPipe code, WebAssembly files, and hand model are downloaded from jsDelivr and Google to your device.</p>
+  <p>A webcam and MediaPipe track 21 points on each hand. In the Simple mode, the distance between the right thumb tip and index tip sets the loudness of a continuous sine tone, and the distance between the two index knuckles sets its pitch. On first use, the MediaPipe code, WebAssembly files, and hand model are downloaded from jsDelivr and Google to your device.</p>
+  <p>The other modes measure each finger's extension, the pinch, how open each hand is, where each palm is, how it is tilted, and how far apart the hands are, all relative to the size of the hand, so they work at any distance from the camera.</p>
+  <p>Additive: each finger sets the amplitude of one of ten partials over a fundamental set by the left hand, and moving the hands apart stretches the partials away from the harmonic series, as in a bell.</p>
+  <p>Vowel: a sawtooth wave, like the buzz of the vocal folds, passes through three band-pass filters that act as the formants of the vocal tract, and the right hand moves the first two formants across the vowel space.</p>
+  <p>Ten strings: each extended finger is a sawtooth voice whose pitch is its position across the picture, quantised to a pentatonic scale over three octaves, and a quick flick of a finger plucks it with a sharp attack.</p>
+  <p>FM: one sine wave modulates the frequency of another; whole-number ratios between them give harmonic spectra, other ratios give bell-like ones, and the modulation index sets how many sidebands are heard.</p>
+  <p>Wind: white noise passes through eight band-pass filters, one for each gap between neighbouring fingers, so spreading the fingers opens the bands, and moving the hands quickly makes gusts.</p>
+  <p>The spectrum under the picture shows the sound as it is made; the lighter bars mark the frequencies the hands are asking for.</p>
   <h3>Artists to explore</h3>
   <p><a href="https://www.instagram.com/neles0n/reels/" target="_blank" rel="noopener noreferrer">@neles0n</a> · <a href="https://www.instagram.com/wxll.hx/" target="_blank" rel="noopener noreferrer">@wxll.hx</a></p>
   <p class="credit">Hand landmarks are detected with <a href="https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker/web_js">MediaPipe Hand Landmarker</a>.</p>
@@ -143,8 +166,311 @@
   <video id="camera" playsinline muted hidden></video>
 
   <script>
+  /* PURE:BEGIN — feature extraction and mode mappings, no DOM and no audio.
+     The block is evaluated on its own in node for testing; keep it free of
+     browser objects. */
+  var HandSynth = (function () {
+    "use strict";
+    // Thresholds. Distances are in hand-size units: the distance from the
+    // wrist (landmark 0) to the middle-finger knuckle (landmark 9), so the
+    // numbers do not depend on how far the hands are from the camera.
+    var C = {
+      // A straight finger reaches about 1.9 times as far from the wrist as
+      // its own knuckle (the shorter little finger about 1.75); in a fist the
+      // tip folds back to about 0.8. Indexed thumb..little finger.
+      FINGER_CURLED: 1.0, FINGER_EXTENDED: [0, 1.8, 1.8, 1.8, 1.7],
+      // Thumb tip to little-finger knuckle: about 0.5 with the thumb folded
+      // over the palm, about 1.3 with the thumb stretched out to the side.
+      THUMB_CLOSED: 0.6, THUMB_OPEN: 1.2,
+      // Thumb tip to index tip; the values of the original Simple mode.
+      PINCH_CLOSED: 0.16, PINCH_RANGE: 0.86,
+      // Angle between neighbouring fingers, in degrees: under about 8 held
+      // together, about 25 spread wide. Tip-to-tip distance would mostly
+      // measure the different finger lengths.
+      SPREAD_CLOSED: 8, SPREAD_OPEN: 25,
+      // Palm height (1 is the top of the picture) mapped to 0..1 for pitch.
+      HEIGHT_LOW: 0.15, HEIGHT_HIGH: 0.85,
+      // Palm-to-palm distance: hands side by side about 1, at the edges of
+      // the picture about 5 when a hand is a fifth of the picture high.
+      DIST_NEAR: 1.5, DIST_FAR: 5,
+      DEAD: 0.08,          // extensions below this count as zero
+      MAX_B: 0.01,         // largest inharmonicity coefficient in Additive
+      PLUCK_RATE: 4,       // extension per second that counts as a pluck
+      FINGER_UP: 0.5,      // extension above which a finger counts as raised
+      LEVEL: 0.3           // peak level of a single voice before the limiter
+    };
+    var TIPS = [4, 8, 12, 16, 20], KNUCKLES = [2, 5, 9, 13, 17], PALM = [0, 5, 9, 13, 17];
+    var PENTA = [0, 3, 5, 7, 10]; // A minor pentatonic
+    var FM_RATIOS = [0.5, 1, 2, 3, Math.SQRT2, 3.53]; // by number of raised right fingers
+    var VOWELS = [ // average adult formants (Peterson and Barney 1952), Hz
+      { name: "i", f1: 270, f2: 2290 }, { name: "e", f1: 530, f2: 1840 },
+      { name: "a", f1: 730, f2: 1090 }, { name: "o", f1: 570, f2: 840 },
+      { name: "u", f1: 300, f2: 870 }
+    ];
+
+    function clamp(x, lo, hi) { return Math.max(lo, Math.min(hi, x)); }
+    function lin(v, a, b) { return clamp((v - a) / (b - a), 0, 1); }
+    function dead(e) { return e < C.DEAD ? 0 : (e - C.DEAD) / (1 - C.DEAD); }
+    function dist(a, b, aspect) {
+      var dx = (a.x - b.x) * aspect, dy = a.y - b.y;
+      return Math.sqrt(dx * dx + dy * dy);
+    }
+    function sum(a) { var s = 0; for (var i = 0; i < a.length; i++) { s += a[i]; } return s; }
+    // Normalise a set of levels so that many voices together stay near the
+    // level of one: peak grows only as the quarter power of the voice count.
+    function norm(levels) { return C.LEVEL / Math.pow(Math.max(1, sum(levels)), 0.75); }
+
+    // One hand's features. points: 21 landmarks with x, y in 0..1 of the
+    // (mirrored) frame; aspect: frame width over height.
+    function handFeatures(p, aspect) {
+      var size = Math.max(1e-6, dist(p[0], p[9], aspect));
+      var ext = [lin(dist(p[4], p[17], aspect) / size, C.THUMB_CLOSED, C.THUMB_OPEN)];
+      for (var f = 1; f < 5; f++) {
+        var r = dist(p[TIPS[f]], p[0], aspect) / Math.max(1e-6, dist(p[KNUCKLES[f]], p[0], aspect));
+        ext.push(lin(r, C.FINGER_CURLED, C.FINGER_EXTENDED[f]));
+      }
+      var pinch = clamp((dist(p[4], p[8], aspect) / size - C.PINCH_CLOSED) / C.PINCH_RANGE, 0, 1);
+      // Spreads: the thumb-index gap is the pinch; the other gaps are the
+      // angles between neighbouring fingers. A curled finger has no useful
+      // direction, so each gap is scaled by the less extended of its two fingers.
+      var spreads = [pinch * ext[1]];
+      for (var k = 1; k < 4; k++) {
+        var a1 = Math.atan2(p[TIPS[k]].y - p[KNUCKLES[k]].y, (p[TIPS[k]].x - p[KNUCKLES[k]].x) * aspect);
+        var a2 = Math.atan2(p[TIPS[k + 1]].y - p[KNUCKLES[k + 1]].y, (p[TIPS[k + 1]].x - p[KNUCKLES[k + 1]].x) * aspect);
+        var deg = Math.abs(Math.atan2(Math.sin(a2 - a1), Math.cos(a2 - a1))) * 180 / Math.PI;
+        spreads.push(lin(deg, C.SPREAD_CLOSED, C.SPREAD_OPEN) * Math.min(ext[k], ext[k + 1]));
+      }
+      var x = 0, y = 0;
+      for (var j = 0; j < PALM.length; j++) { x += p[PALM[j]].x / PALM.length; y += p[PALM[j]].y / PALM.length; }
+      // Roll: tilt of the hand in the picture plane, from the axis wrist to
+      // middle knuckle (the knuckle line itself slopes about 6 degrees on a
+      // level hand, in opposite directions for the two hands), folded to
+      // -90..90 degrees; fingers straight up read 0, positive is clockwise.
+      var roll = Math.atan2((p[9].x - p[0].x) * aspect, p[0].y - p[9].y);
+      if (roll > Math.PI / 2) { roll -= Math.PI; } else if (roll <= -Math.PI / 2) { roll += Math.PI; }
+      var tips = TIPS.map(function (i) { return { x: p[i].x, y: p[i].y }; });
+      return { size: size, ext: ext, pinch: pinch, openness: sum(ext) / 5, x: x, y: y,
+        height: 1 - y, roll: roll, spreads: spreads, tips: tips };
+    }
+    // Features of both hands and between them; raw: {right, left} landmarks or null.
+    function frameFeatures(raw, aspect) {
+      var F = { right: raw.right ? handFeatures(raw.right, aspect) : null,
+        left: raw.left ? handFeatures(raw.left, aspect) : null, between: null };
+      if (F.right && F.left) {
+        var dx = (F.right.x - F.left.x) * aspect, dy = F.right.y - F.left.y;
+        F.between = {
+          distance: Math.sqrt(dx * dx + dy * dy) / ((F.right.size + F.left.size) / 2),
+          // The Simple mode's span: index knuckles over the frame diagonal.
+          span: dist(raw.right[5], raw.left[5], aspect) / Math.sqrt(aspect * aspect + 1)
+        };
+      }
+      return F;
+    }
+
+    function pitchFromHeight(h, lowHz, octaves) { return lowHz * Math.pow(2, octaves * lin(h, C.HEIGHT_LOW, C.HEIGHT_HIGH)); }
+    function snapHz(hz) {
+      var s = 12 * Math.log(hz / 55) / Math.LN2, oct = Math.floor(s / 12), r = s - 12 * oct;
+      var best = 0, steps = PENTA.concat([12]);
+      for (var i = 0; i < steps.length; i++) { if (Math.abs(steps[i] - r) < Math.abs(best - r)) { best = steps[i]; } }
+      return 55 * Math.pow(2, (12 * oct + best) / 12);
+    }
+    function scaleHz(step, baseHz) {
+      return baseHz * Math.pow(2, (12 * Math.floor(step / 5) + PENTA[step % 5]) / 12);
+    }
+    function noteName(hz) {
+      var n = Math.round(69 + 12 * Math.log(hz / 440) / Math.LN2);
+      var names = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"];
+      return names[(n % 12 + 12) % 12] + (Math.floor(n / 12) - 1);
+    }
+    function pct(x) { return Math.round(x * 100) + "%"; }
+    function meter(frac, text) { return { frac: frac === null ? 0 : clamp(frac, 0, 1), text: frac === null ? "—" : text }; }
+
+    // Each mapping takes the frame features F, a state object it may keep
+    // values in between frames, and options {snap, t (seconds)}, and returns
+    // the synthesis parameters, two meter readings, and spectrum markers.
+    var MAPS = {
+      simple: function (F, st, o) {
+        var r = F.right, gain = 0;
+        if (F.between) {
+          var hz = 110 * Math.pow(8, clamp((F.between.span - 0.025) / 0.58, 0, 1));
+          st.hz = o.snap ? snapHz(hz) : hz;
+          gain = C.LEVEL * r.pinch;
+        }
+        var f = st.hz || 220;
+        return { gain: gain, hz: f, markers: [{ f: f, a: gain / C.LEVEL }],
+          a: meter(r ? r.pinch : null, r ? pct(r.pinch) : ""),
+          b: meter(F.between ? Math.log(f / 110) / Math.log(8) : null, noteName(f) + " · " + Math.round(f) + " Hz") };
+      },
+      additive: function (F, st, o) {
+        var amps = [];
+        for (var i = 0; i < 10; i++) {
+          var hand = i < 5 ? F.right : F.left;
+          amps.push(hand ? dead(hand.ext[i % 5]) : 0);
+        }
+        if (F.left) { var f0 = pitchFromHeight(F.left.height, 55, 3); st.f0 = o.snap ? snapHz(f0) : f0; }
+        if (F.between) { st.B = C.MAX_B * lin(F.between.distance, C.DIST_NEAR, C.DIST_FAR); }
+        var base = st.f0 || 110, B = st.B || 0, k = norm(amps), freqs = [], gains = [], markers = [];
+        for (var n = 1; n <= 10; n++) {
+          freqs.push(n * base * Math.sqrt(1 + B * n * n));
+          gains.push(amps[n - 1] * k);
+          markers.push({ f: freqs[n - 1], a: amps[n - 1] });
+        }
+        var count = amps.filter(function (a) { return a > 0; }).length;
+        return { freqs: freqs, gains: gains, B: B, markers: markers,
+          a: meter(count / 10, count + " of 10"),
+          b: meter(F.left ? Math.log(base / 55) / Math.log(8) : null, noteName(base) + " · " + Math.round(base) + " Hz · B " + B.toFixed(4)) };
+      },
+      vowel: function (F, st, o) {
+        var l = F.left, r = F.right;
+        if (l) { var hz = pitchFromHeight(l.height, 80, 2); st.hz = o.snap ? snapHz(hz) : hz; }
+        if (r) {
+          st.f1 = 800 * Math.pow(270 / 800, lin(r.height, 0.3, 0.8)); // hand high: close vowel, low F1
+          st.f2 = 800 * Math.pow(2300 / 800, lin(r.x, 0.4, 0.95));   // hand out to the side: front vowel
+        }
+        var f1 = st.f1 || 730, f2 = Math.max(st.f2 || 1090, f1 + 150), f3 = 2500;
+        var near = VOWELS[0], best = Infinity;
+        VOWELS.forEach(function (v) {
+          var d = Math.pow(Math.log(v.f1 / f1), 2) + Math.pow(Math.log(v.f2 / f2), 2);
+          if (d < best) { best = d; near = v; }
+        });
+        var loud = l ? l.pinch : 0;
+        return { hz: st.hz || 120, gain: C.LEVEL * loud, f1: f1, f2: f2, f3: f3,
+          vibrato: l ? 40 * lin(l.openness, 0.6, 1) : 0,
+          markers: [{ f: f1, a: 1 }, { f: f2, a: 0.7 }, { f: f3, a: 0.4 }],
+          a: meter(l ? loud : null, pct(loud)),
+          b: meter(r ? 1 - lin(f1, 270, 800) : null, "/" + near.name + "/ · " + Math.round(f1) + " / " + Math.round(f2) + " Hz") };
+      },
+      strings: function (F, st, o) {
+        if (!st.prev) { st.prev = []; st.lastPluck = []; for (var z = 0; z < 10; z++) { st.prev.push(null); st.lastPluck.push(-1); } }
+        var dt = st.t === undefined ? 0 : Math.max(1e-3, o.t - st.t);
+        st.t = o.t;
+        var voices = [], levels = [];
+        for (var i = 0; i < 10; i++) {
+          var hand = i < 5 ? F.right : F.left, f = i % 5;
+          if (!hand) { st.prev[i] = null; voices.push({ hz: 0, level: 0, pluck: false }); levels.push(0); continue; }
+          var e = hand.ext[f], level = lin(e, 0.4, 0.9);
+          var step = Math.round(lin(hand.tips[f].x, 0.05, 0.95) * 15);
+          var rate = st.prev[i] === null || !dt ? 0 : (e - st.prev[i]) / dt;
+          var pluck = rate > C.PLUCK_RATE && e > C.FINGER_UP && o.t - st.lastPluck[i] > 0.15;
+          if (pluck) { st.lastPluck[i] = o.t; }
+          st.prev[i] = e;
+          voices.push({ hz: scaleHz(step, 110), level: level, pluck: pluck });
+          levels.push(level);
+        }
+        var k = norm(levels), sounding = 0, plucks = 0, markers = [];
+        voices.forEach(function (v) {
+          v.gain = 0.7 * v.level * k; v.peak = 1.5 * k;
+          if (v.level > 0) { sounding++; markers.push({ f: v.hz, a: v.level }); }
+          if (v.pluck) { plucks++; }
+        });
+        var cut = function (h) { return h ? 300 * Math.pow(20, lin(h.height, 0.2, 0.8)) : 1000; };
+        return { voices: voices, cutoff: [cut(F.right), cut(F.left)], plucks: plucks, markers: markers,
+          a: meter(sounding / 10, sounding + " of 10"),
+          b: meter(F.right || F.left ? Math.log(cut(F.right || F.left) / 300) / Math.log(20) : null, Math.round(cut(F.right || F.left)) + " Hz") };
+      },
+      fm: function (F, st, o) {
+        var r = F.right, l = F.left;
+        if (r) {
+          // A raised-finger count must hold for three frames before it
+          // changes the ratio, so a finger on the threshold does not warble.
+          var count = r.ext.filter(function (e) { return e > C.FINGER_UP; }).length;
+          if (count === st.cand) { st.candN++; } else { st.cand = count; st.candN = 1; }
+          if (st.candN >= 3 || st.count === undefined) { st.count = st.cand; }
+          var roll = r.roll, deadzone = 0.14; // about 8 degrees of level
+          var detune = Math.abs(roll) < deadzone ? 0 : roll - Math.sign(roll) * deadzone;
+          st.detune = clamp(detune / (Math.PI / 4), -1, 1); // up to a semitone either way
+        }
+        if (l) { var fc = pitchFromHeight(l.height, 55, 3); st.fc = o.snap ? snapHz(fc) : fc; }
+        var c = st.count === undefined ? 1 : st.count;
+        var ratio = FM_RATIOS[c] * Math.pow(2, (st.detune || 0) / 12);
+        var index = r ? 8 * r.pinch : 0, carrier = st.fc || 110, mod = ratio * carrier;
+        var markers = [{ f: carrier, a: 1 }];
+        for (var s = 1; s <= 3; s++) {
+          var a = Math.min(1, index / (2 * s));
+          markers.push({ f: carrier + s * mod, a: a }, { f: Math.abs(carrier - s * mod), a: a });
+        }
+        return { carrier: carrier, mod: mod, index: index, ratio: ratio, gain: l ? C.LEVEL * dead(l.openness) : 0, markers: markers,
+          a: meter(r ? index / 8 : null, index.toFixed(1)),
+          b: meter(l || r ? c / 5 : null, "1 : " + ratio.toFixed(2) + " · " + noteName(carrier)) };
+      },
+      wind: function (F, st, o) {
+        var dt = st.t === undefined ? 0 : Math.max(1e-3, o.t - st.t);
+        st.t = o.t;
+        if (!st.speed) { st.speed = [0, 0]; st.pos = [null, null]; }
+        var bands = [], total = 0;
+        [F.right, F.left].forEach(function (h, side) {
+          var inst = 0;
+          if (h && st.pos[side] && dt) {
+            inst = Math.sqrt(Math.pow(h.x - st.pos[side].x, 2) + Math.pow(h.y - st.pos[side].y, 2)) / h.size / dt;
+          }
+          st.pos[side] = h ? { x: h.x, y: h.y } : null;
+          st.speed[side] = 0.8 * st.speed[side] + 0.2 * inst;
+          var gust = 0.35 + 0.65 * lin(st.speed[side], 0.5, 6);
+          var base = h ? 150 * Math.pow(16, lin(h.height, 0.2, 0.8)) : 400;
+          for (var k = 0; k < 4; k++) {
+            var open = h ? (k === 0 ? dead(h.spreads[0]) : h.spreads[k]) : 0;
+            bands.push({ hz: base * Math.pow(1.5, k), open: open, level: open * gust, q: side === 0 ? 14 : 4 });
+            total += open;
+          }
+        });
+        var kk = C.LEVEL / Math.pow(Math.max(1, total), 0.5), gust2 = Math.max(st.speed[0], st.speed[1]);
+        bands.forEach(function (b) { b.gain = b.level * kk; });
+        return { bands: bands, markers: bands.filter(function (b) { return b.open > 0; }).map(function (b) { return { f: b.hz, a: b.open }; }),
+          a: meter(F.right || F.left ? total / 8 : null, Math.round(total / 8 * 100) + "% open"),
+          b: meter(F.right || F.left ? lin(gust2, 0.5, 6) : null, gust2.toFixed(1) + " hands/s") };
+      }
+    };
+
+    // Synthetic hand for tests and the self-test: 21 landmarks for a hand
+    // facing the camera in the mirrored view, fingers up. opts: side
+    // ("right" or "left"), palm {x, y} (0..1), size (wrist to middle knuckle
+    // as a fraction of frame height), ext [5] in 0..1, spread 0..1, roll
+    // (radians), aspect (frame width over height).
+    function synthHand(opts) {
+      var side = opts.side === "left" ? -1 : 1, s = opts.size || 0.2, aspect = opts.aspect || 4 / 3;
+      var ext = opts.ext || [1, 1, 1, 1, 1], spread = opts.spread || 0, roll = opts.roll || 0;
+      // Local coordinates in hand sizes, x towards the little finger, y up.
+      var local = []; for (var i = 0; i < 21; i++) { local.push([0, 0]); }
+      var knuckles = [[-0.26, 0.9], [0, 1.0], [0.24, 0.95], [0.45, 0.83]];
+      var lengths = [[0.42, 0.25, 0.2], [0.47, 0.29, 0.22], [0.44, 0.27, 0.21], [0.33, 0.2, 0.18]];
+      var fan = [4, 0, -3, -6], fanOpen = [-34, -8, 22, 50];
+      for (var f = 0; f < 4; f++) {
+        var base = 5 + 4 * f, ang = (fan[f] + spread * fanOpen[f]) * Math.PI / 180;
+        local[base] = knuckles[f].slice();
+        // Each joint bends towards the camera; the picture sees the projection.
+        var bend = (1 - ext[f + 1]) * Math.PI / 2, phi = 0, px = knuckles[f][0], py = knuckles[f][1];
+        for (var seg = 0; seg < 3; seg++) {
+          phi += seg === 0 ? bend * 0.9 : bend;
+          var L = lengths[f][seg] * Math.cos(phi);
+          px += L * Math.sin(ang); py += L * Math.cos(ang);
+          local[base + seg + 1] = [px, py];
+        }
+      }
+      var te = ext[0];
+      local[1] = [-0.25, 0.22]; local[2] = [-0.42, 0.42];
+      local[3] = [-0.42 + te * -0.2 + (1 - te) * 0.25, 0.55 + te * 0.05];
+      local[4] = [-0.5 + te * -0.33 + (1 - te) * 0.6, 0.62 + te * 0.08];
+      var out = [], c = Math.cos(roll), sn = Math.sin(roll);
+      for (var j = 0; j < 21; j++) {
+        var lx = local[j][0] * side, ly = -local[j][1]; // image y points down
+        var rx = lx * c - ly * sn, ry = lx * sn + ly * c;
+        out.push({ x: rx * s / aspect, y: ry * s, z: 0 });
+      }
+      var mx = 0, my = 0;
+      PALM.forEach(function (k) { mx += out[k].x / 5; my += out[k].y / 5; });
+      var palm = opts.palm || { x: 0.5, y: 0.5 };
+      out.forEach(function (q) { q.x += palm.x - mx; q.y += palm.y - my; });
+      return out;
+    }
+
+    return { C: C, MAPS: MAPS, handFeatures: handFeatures, frameFeatures: frameFeatures, snapHz: snapHz,
+      scaleHz: scaleHz, pitchFromHeight: pitchFromHeight, noteName: noteName, synthHand: synthHand, clamp: clamp };
+  }());
+  /* PURE:END */
+
   (function () {
     "use strict";
+    var HS = HandSynth, clamp = HS.clamp;
     var MP_VERSION = "1.1.1";
     var MP_MODULE = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@" + MP_VERSION + "/vision_bundle.mjs";
     var MP_WASM = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@" + MP_VERSION + "/wasm";
@@ -153,18 +479,65 @@
     var HAND_CONNECTIONS = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
     var el = function (id) { return document.getElementById(id); };
     var camera = el("camera"), canvas = el("view"), ctx = canvas.getContext("2d");
-    var startButton = el("start"), muteButton = el("mute"), statusEl = el("status");
-    var stream = null, landmarker = null, actx = null, osc = null, amp = null, raf = 0;
-    var starting = false, running = false, muted = false, lastVideoTime = -1;
+    var spec = el("spectrum"), sctx = spec.getContext("2d");
+    var startButton = el("start"), muteButton = el("mute"), snapButton = el("snap"), statusEl = el("status");
+    var stream = null, landmarker = null, raf = 0;
+    var actx = null, master = null, limiter = null, trim = null, analyser = null, voice = null, liveSources = 0;
+    var starting = false, running = false, muted = false, snap = false, lastVideoTime = -1;
+    var mode = "simple", modeState = {}, lastParams = null, specData = null;
+
+    // What each mode shows: meter titles and notes, the numbered mapping,
+    // which hands it needs, and whether the snap toggle applies.
+    var MODES = {
+      simple: { needs: "both", snap: true,
+        a: ["Right-hand pinch", "Thumb tip ↔ index tip sets loudness", "Right-hand pinch loudness"],
+        b: ["Index-knuckle span", "Left index knuckle ↔ right index knuckle sets pitch", "Distance between index fingers, controlling pitch"],
+        map: ["Open the right-hand pinch for a louder sound; close it for silence.",
+          "Move your hands apart for a higher pitch and together for a lower pitch."],
+        tip: "The synth is a soft sine tone. Both hands must be visible to play." },
+      additive: { needs: "any", snap: true,
+        a: ["Partials sounding", "Each extended finger brings in one partial", "Number of partials sounding"],
+        b: ["Fundamental", "Left palm height sets it; hand distance stretches the partials", "Fundamental frequency"],
+        map: ["Each finger is one partial: right thumb to little finger are partials 1–5, left thumb to little finger partials 6–10.",
+          "Stretch a finger out to bring its partial in; make fists for silence.",
+          "Raise or lower your left hand to set the fundamental.",
+          "Move your hands apart to stretch the partials from harmonic towards a bell."],
+        tip: "Start with both fists, then open one finger at a time." },
+      vowel: { needs: "left", snap: true,
+        a: ["Left-hand pinch", "Thumb tip ↔ index tip sets loudness", "Left-hand pinch loudness"],
+        b: ["Vowel", "Right palm height sets F1, sideways position F2", "First formant, from open to close vowel"],
+        map: ["Raise or lower your left hand for pitch.",
+          "Open the left-hand pinch for loudness.",
+          "Move your right hand to change the vowel: up and down for the first formant, sideways for the second.",
+          "Open your left hand fully for vibrato."],
+        tip: "Try to say a–e–i–o–u by moving your right hand." },
+      strings: { needs: "any", snap: false,
+        a: ["Strings sounding", "Each extended finger sounds one string", "Number of strings sounding"],
+        b: ["Brightness", "Hand height sets the low-pass cut-off", "Low-pass cut-off frequency"],
+        map: ["Each extended finger sounds a string; its position across the picture picks the note from a pentatonic scale.",
+          "Flick a finger open quickly to pluck it; open and close your hand to strum.",
+          "Raise a hand to brighten its strings."],
+        tip: "The strings are always on the scale, so the snap toggle does not apply." },
+      fm: { needs: "left", snap: true,
+        a: ["Modulation index", "Right-hand pinch sets it", "Frequency modulation index"],
+        b: ["Ratio", "Raised right fingers pick it; tilting the hand detunes it", "Modulator to carrier frequency ratio"],
+        map: ["Raise or lower your left hand for pitch; open it for loudness.",
+          "Open the right-hand pinch to add modulation: wider is brighter.",
+          "Hold up one to five right-hand fingers to pick the frequency ratio; four and five ring like bells.",
+          "Tilt your right hand to detune the ratio."],
+        tip: "A fist on the right gives a ratio of 1 : 0.5, an octave below the carrier." },
+      wind: { needs: "any", snap: false,
+        a: ["Openness", "Each gap between neighbouring fingers opens a band of noise", "Share of noise bands open"],
+        b: ["Gusts", "Hand speed in hand sizes per second", "Speed of the hands"],
+        map: ["Spread the fingers of a hand to open the gaps between them; each gap is a band of noise.",
+          "Raise a hand to move its bands up in frequency; the right hand whistles, the left breathes.",
+          "Move your hands quickly to make gusts."],
+        tip: "There is no pitch in this mode, so the snap toggle does not apply." }
+    };
 
     function setStatus(message, error) {
       statusEl.textContent = message;
       statusEl.className = error ? "status error" : "status";
-    }
-    function clamp(x, lo, hi) { return Math.max(lo, Math.min(hi, x)); }
-    function distance(a, b, w, h) {
-      var dx = (a.x - b.x) * w, dy = (a.y - b.y) * h;
-      return Math.sqrt(dx * dx + dy * dy);
     }
     function findHands(result) {
       var out = { right: null, left: null };
@@ -180,16 +553,11 @@
       }
       return out;
     }
-    function noteName(hz) {
-      var n = Math.round(69 + 12 * Math.log(hz / 440) / Math.LN2);
-      var names = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"];
-      return names[(n % 12 + 12) % 12] + (Math.floor(n / 12) - 1);
-    }
     function setMeter(node, percent) {
       node.style.width = (percent * 100).toFixed(1) + "%";
       node.parentNode.setAttribute("aria-valuenow", String(Math.round(percent * 100)));
     }
-    function drawHand(points, colour, label, w, h) {
+    function drawHand(points, colour, label, w, h, feats) {
       ctx.lineWidth = Math.max(2, w / 260); ctx.lineCap = "round"; ctx.strokeStyle = colour;
       for (var i = 0; i < HAND_CONNECTIONS.length; i++) {
         var a = points[HAND_CONNECTIONS[i][0]], b = points[HAND_CONNECTIONS[i][1]];
@@ -200,6 +568,16 @@
         ctx.beginPath(); ctx.arc(p.x * w, p.y * h, r, 0, Math.PI * 2);
         ctx.fillStyle = (j === 4 || j === 8) ? "#ffffff" : colour; ctx.fill();
       }
+      // Fingertip circles sized by how far each finger is extended.
+      if (feats) {
+        ctx.lineWidth = 2; ctx.strokeStyle = colour;
+        for (var f = 0; f < 5; f++) {
+          var t = feats.tips[f];
+          ctx.globalAlpha = 0.35 + 0.65 * feats.ext[f];
+          ctx.beginPath(); ctx.arc(t.x * w, t.y * h, 4 + 16 * feats.ext[f], 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      }
       var wrist = points[0];
       ctx.font = "600 14px system-ui, sans-serif"; ctx.fillStyle = colour;
       ctx.fillText(label, clamp(wrist.x * w + 9, 8, w - 56), clamp(wrist.y * h - 10, 18, h - 8));
@@ -208,44 +586,238 @@
       ctx.beginPath(); ctx.moveTo(a.x * w, a.y * h); ctx.lineTo(b.x * w, b.y * h);
       ctx.strokeStyle = colour; ctx.lineWidth = width; ctx.setLineDash([7, 5]); ctx.stroke(); ctx.setLineDash([]);
     }
+
+    // ---- Audio. Every mode builds a voice: its nodes feed a bus gain into
+    // the master gain (mute), a limiter and the analyser. Changing mode fades
+    // the old bus out, then stops and disconnects its sources.
+    function glide(param, value, tau) { param.setTargetAtTime(value, actx.currentTime, tau || 0.04); }
+    function gain(v) { var g = actx.createGain(); g.gain.value = v; return g; }
+    function osc(type, hz) { var o = actx.createOscillator(); o.type = type; o.frequency.value = hz; return o; }
+    function filter(type, hz, q) { var f = actx.createBiquadFilter(); f.type = type; f.frequency.value = hz; f.Q.value = q; return f; }
+    function newVoice(id) {
+      var v = { id: id, bus: gain(1), nodes: [], sources: [] };
+      v.bus.connect(master); v.nodes.push(v.bus);
+      v.add = function (n) { v.nodes.push(n); return n; };
+      v.src = function (n) { v.sources.push(n); v.nodes.push(n); return n; };
+      return v;
+    }
+    var AUDIO = {
+      simple: {
+        build: function (v) {
+          v.osc = v.src(osc("sine", 220)); v.amp = v.add(gain(0));
+          v.osc.connect(v.amp); v.amp.connect(v.bus);
+        },
+        apply: function (v, p) { glide(v.amp.gain, p.gain, 0.05); glide(v.osc.frequency, p.hz, 0.04); }
+      },
+      additive: {
+        build: function (v) {
+          v.oscs = []; v.amps = [];
+          for (var n = 1; n <= 10; n++) {
+            var o = v.src(osc("sine", 110 * n)), g = v.add(gain(0));
+            o.connect(g); g.connect(v.bus); v.oscs.push(o); v.amps.push(g);
+          }
+        },
+        apply: function (v, p) {
+          for (var i = 0; i < 10; i++) {
+            glide(v.amps[i].gain, p.gains[i], 0.05);
+            // keep partials below the Nyquist frequency
+            glide(v.oscs[i].frequency, Math.min(p.freqs[i], actx.sampleRate * 0.45), 0.04);
+          }
+        }
+      },
+      vowel: {
+        MAKEUP: 4,
+        build: function (v) {
+          v.osc = v.src(osc("sawtooth", 120));
+          v.lfo = v.src(osc("sine", 5.5)); v.depth = v.add(gain(0));
+          v.lfo.connect(v.depth); v.depth.connect(v.osc.detune);
+          v.amp = v.add(gain(0)); v.amp.connect(v.bus);
+          v.formants = [[730, 80, 1], [1090, 100, 0.5], [2500, 160, 0.25]].map(function (fm) {
+            var f = v.add(filter("bandpass", fm[0], fm[0] / fm[1])), g = v.add(gain(fm[2] * AUDIO.vowel.MAKEUP));
+            v.osc.connect(f); f.connect(g); g.connect(v.amp); return f;
+          });
+        },
+        apply: function (v, p) {
+          glide(v.amp.gain, p.gain, 0.05); glide(v.osc.frequency, p.hz, 0.04); glide(v.depth.gain, p.vibrato, 0.2);
+          [[p.f1, 80], [p.f2, 100], [p.f3, 160]].forEach(function (fm, i) {
+            glide(v.formants[i].frequency, fm[0], 0.06); glide(v.formants[i].Q, fm[0] / fm[1], 0.06);
+          });
+        }
+      },
+      strings: {
+        build: function (v) {
+          v.lp = [v.add(filter("lowpass", 1000, 0.7)), v.add(filter("lowpass", 1000, 0.7))];
+          v.lp.forEach(function (f) { f.connect(v.bus); });
+          v.oscs = []; v.amps = []; v.pluckUntil = [];
+          for (var i = 0; i < 10; i++) {
+            var o = v.src(osc("sawtooth", 220)), g = v.add(gain(0));
+            o.connect(g); g.connect(v.lp[i < 5 ? 0 : 1]); v.oscs.push(o); v.amps.push(g); v.pluckUntil.push(0);
+          }
+        },
+        apply: function (v, p) {
+          var t = actx.currentTime;
+          glide(v.lp[0].frequency, p.cutoff[0], 0.06); glide(v.lp[1].frequency, p.cutoff[1], 0.06);
+          p.voices.forEach(function (vc, i) {
+            var g = v.amps[i].gain;
+            if (vc.hz) { glide(v.oscs[i].frequency, vc.hz, 0.005); }
+            if (vc.pluck) {
+              // a short attack to a peak, then a slower decay to the held level
+              if (g.cancelAndHoldAtTime) { g.cancelAndHoldAtTime(t); } else { g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); }
+              g.linearRampToValueAtTime(vc.peak, t + 0.006);
+              g.setTargetAtTime(vc.gain, t + 0.006, 0.25);
+              v.pluckUntil[i] = t + 0.8;
+            } else if (t > v.pluckUntil[i]) {
+              glide(g, vc.gain, 0.05);
+            } else if (vc.gain === 0) {
+              // a finger closed during a pluck damps the string
+              if (g.cancelAndHoldAtTime) { g.cancelAndHoldAtTime(t); } else { g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); }
+              g.setTargetAtTime(0, t, 0.04); v.pluckUntil[i] = 0;
+            }
+          });
+        }
+      },
+      fm: {
+        build: function (v) {
+          v.car = v.src(osc("sine", 110)); v.mod = v.src(osc("sine", 110));
+          v.index = v.add(gain(0)); v.amp = v.add(gain(0));
+          v.mod.connect(v.index); v.index.connect(v.car.frequency);
+          v.car.connect(v.amp); v.amp.connect(v.bus);
+        },
+        apply: function (v, p) {
+          glide(v.car.frequency, p.carrier, 0.04); glide(v.mod.frequency, p.mod, 0.04);
+          glide(v.index.gain, p.index * p.mod, 0.05); glide(v.amp.gain, p.gain, 0.05);
+        }
+      },
+      wind: {
+        MAKEUP: 6,
+        build: function (v) {
+          var len = 2 * actx.sampleRate, buf = actx.createBuffer(1, len, actx.sampleRate), d = buf.getChannelData(0);
+          for (var i = 0; i < len; i++) { d[i] = Math.random() * 2 - 1; }
+          v.noise = v.src(actx.createBufferSource()); v.noise.buffer = buf; v.noise.loop = true;
+          v.bands = []; v.amps = [];
+          for (var k = 0; k < 8; k++) {
+            var f = v.add(filter("bandpass", 400, 4)), g = v.add(gain(0));
+            v.noise.connect(f); f.connect(g); g.connect(v.bus); v.bands.push(f); v.amps.push(g);
+          }
+        },
+        apply: function (v, p) {
+          p.bands.forEach(function (b, k) {
+            glide(v.bands[k].frequency, b.hz, 0.08); v.bands[k].Q.value = b.q;
+            glide(v.amps[k].gain, b.gain * AUDIO.wind.MAKEUP * Math.sqrt(b.q / 4), 0.08);
+          });
+        }
+      }
+    };
+    function buildVoice(id) {
+      var v = newVoice(id);
+      AUDIO[id].build(v);
+      v.sources.forEach(function (s) { s.start(); liveSources++; });
+      return v;
+    }
+    function retire(v) {
+      if (!v || !actx) { return Promise.resolve(); }
+      v.bus.gain.cancelScheduledValues(actx.currentTime);
+      v.bus.gain.setTargetAtTime(0, actx.currentTime, 0.02);
+      return new Promise(function (resolve) {
+        setTimeout(function () {
+          v.sources.forEach(function (s) { try { s.stop(); } catch (e) {} liveSources--; });
+          v.nodes.forEach(function (n) { n.disconnect(); });
+          resolve();
+        }, 150);
+      });
+    }
+    function makeAudio() {
+      var AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) { throw new Error("This browser does not support the Web Audio API."); }
+      // "playback" asks for a larger audio buffer. The hand model runs on the main
+      // thread, and with the default low-latency buffer a slow frame can starve
+      // the audio thread, which is heard as crackle; the added delay is small.
+      actx = new AudioContextClass({ latencyHint: "playback" });
+      master = actx.createGain(); master.gain.value = muted ? 0 : 1;
+      limiter = actx.createDynamicsCompressor();
+      limiter.threshold.value = -10; limiter.knee.value = 6; limiter.ratio.value = 12;
+      limiter.attack.value = 0.003; limiter.release.value = 0.2;
+      // Chrome's compressor adds its own make-up gain; the trim takes it back
+      // so the Simple mode is as loud as it was before the limiter came in.
+      trim = actx.createGain(); trim.gain.value = 0.65;
+      analyser = actx.createAnalyser(); analyser.fftSize = 4096; analyser.smoothingTimeConstant = 0.6;
+      specData = new Float32Array(analyser.frequencyBinCount);
+      master.connect(limiter); limiter.connect(trim); trim.connect(analyser); analyser.connect(actx.destination);
+      voice = buildVoice(mode); modeState = {};
+      return actx.resume();
+    }
+
+    // ---- One frame: hold, features, mapping, audio, meters.
     // The tracker loses a hand for a frame now and then. Dropping the gain to
-    // zero and back within two frames is heard as a click, so the last pinch and
-    // pitch are held for a short grace period and only then faded out.
-    var HOLD_MS = 300, lastPinch = null, lastPitch = null, lastSeen = 0;
-    function updateSound(hands, w, h) {
-      var right = hands.right, left = hands.left;
-      var pinch = null, pitchHz = null, target = 0, now = performance.now();
-      if (right) {
-        var pinchPx = distance(right[4], right[8], w, h);
-        var handSize = distance(right[0], right[9], w, h);
-        var ratio = pinchPx / Math.max(1, handSize);
-        pinch = clamp((ratio - 0.16) / 0.86, 0, 1);
+    // zero and back within two frames is heard as a click, so each hand's last
+    // landmarks are held for a short grace period; after that the mapping sees
+    // the hand as gone and the gain fades out.
+    var HOLD_MS = 300, held = { right: null, left: null }, heldAt = { right: 0, left: 0 };
+    function step(raw, w, h, now) {
+      var hands = {};
+      ["right", "left"].forEach(function (side) {
+        if (raw[side]) { held[side] = raw[side]; heldAt[side] = now; hands[side] = raw[side]; }
+        else { hands[side] = held[side] && now - heldAt[side] < HOLD_MS ? held[side] : null; }
+      });
+      var F = HS.frameFeatures(hands, w / h);
+      var p = HS.MAPS[mode](F, modeState, { snap: snap && MODES[mode].snap, t: now / 1000 });
+      lastParams = p;
+      if (voice && actx && voice.id === mode) { AUDIO[mode].apply(voice, p); }
+      el("volume-value").textContent = p.a.text; setMeter(el("volume-meter"), p.a.frac);
+      el("pitch-value").textContent = p.b.text; setMeter(el("pitch-meter"), p.b.frac);
+      el("hands").textContent = "Right hand: " + (raw.right ? "seen" : "waiting") + " · Left hand: " + (raw.left ? "seen" : "waiting");
+      el("tip").textContent = tipText(raw);
+      return { F: F, hands: hands, params: p };
+    }
+    function tipText(raw) {
+      var r = raw.right, l = raw.left, needs = MODES[mode].needs;
+      if (mode === "simple") {
+        if (!r && !l) { return "Show both hands in the camera view to start playing."; }
+        if (!r) { return "Your left hand is tracked. Bring your right hand into view to control loudness."; }
+        if (!l) { return "Pinch detected. Bring your left hand into view to set the pitch and hear the tone."; }
+        return "Both hands are tracked. Pinch with your right hand for loudness; move your hands apart or together for pitch.";
       }
-      if (right && left) {
-        // Use the index MCP joints (knuckles) for pitch. The index fingertips
-        // also form the right-hand pinch control, so using those here would
-        // couple pitch changes to the gain gesture.
-        var span = distance(right[5], left[5], w, h) / Math.sqrt(w * w + h * h);
-        var pitchPosition = clamp((span - 0.025) / 0.58, 0, 1);
-        pitchHz = 110 * Math.pow(8, pitchPosition);
-        if (pinch !== null) { target = 0.3 * pinch; }
-        lastPinch = pinch; lastPitch = pitchHz; lastSeen = now;
-      } else if (lastPitch !== null && now - lastSeen < HOLD_MS) {
-        pinch = lastPinch; pitchHz = lastPitch; target = pinch === null ? 0 : 0.3 * pinch;
+      if (!r && !l) { return "Show your hands in the camera view to start playing."; }
+      if (needs === "left" && !l) { return "Bring your left hand into view; it sets pitch and loudness in this mode."; }
+      if (!r || !l) { return "One hand is tracked. Bring the other into view for the full range."; }
+      return MODES[mode].tip;
+    }
+    function drawSpectrum() {
+      var W = spec.width, H = spec.height, lo = 30, hi = 10000;
+      sctx.clearRect(0, 0, W, H);
+      var xOf = function (f) { return Math.log(f / lo) / Math.log(hi / lo) * W; };
+      sctx.font = "11px system-ui, sans-serif"; sctx.fillStyle = "#8596a3"; sctx.strokeStyle = "#263947"; sctx.lineWidth = 1;
+      [100, 1000, 10000].forEach(function (f) {
+        var x = Math.round(xOf(f)) + 0.5; sctx.beginPath(); sctx.moveTo(x, 0); sctx.lineTo(x, H); sctx.stroke();
+        sctx.fillText(f >= 1000 ? f / 1000 + " kHz" : f + " Hz", Math.min(x + 4, W - 40), H - 5);
+      });
+      if (!analyser) { return; }
+      if (lastParams && lastParams.markers) {
+        sctx.fillStyle = "rgba(255, 198, 123, 0.35)";
+        lastParams.markers.forEach(function (m) {
+          if (m.f < lo || m.f > hi || !(m.a > 0)) { return; }
+          var bh = clamp(m.a, 0, 1) * (H - 16); sctx.fillRect(xOf(m.f) - 2, H - 16 - bh, 4, bh);
+        });
       }
-      if (amp && actx) {
-        amp.gain.setTargetAtTime((muted ? 0 : target), actx.currentTime, 0.05);
-        if (pitchHz !== null) { osc.frequency.setTargetAtTime(pitchHz, actx.currentTime, 0.04); }
+      analyser.getFloatFrequencyData(specData);
+      var binHz = actx.sampleRate / analyser.fftSize;
+      sctx.beginPath(); sctx.strokeStyle = "#78e0ca"; sctx.lineWidth = 1.5;
+      var started = false;
+      for (var i = Math.max(1, Math.floor(lo / binHz)); i < specData.length && i * binHz <= hi; i++) {
+        var y = (H - 16) * (1 - clamp((specData[i] + 100) / 80, 0, 1));
+        var x = xOf(i * binHz);
+        if (!started) { sctx.moveTo(x, y); started = true; } else { sctx.lineTo(x, y); }
       }
-      el("volume-value").textContent = pinch === null ? "—" : Math.round(pinch * 100) + "%";
-      setMeter(el("volume-meter"), pinch === null ? 0 : pinch);
-      el("pitch-value").textContent = pitchHz === null ? "—" : noteName(pitchHz) + " · " + Math.round(pitchHz) + " Hz";
-      setMeter(el("pitch-meter"), pitchHz === null ? 0 : (Math.log(pitchHz / 110) / Math.log(8)));
-      el("hands").textContent = "Right hand: " + (right ? "seen" : "waiting") + " · Left hand: " + (left ? "seen" : "waiting");
-      if (!right && !left) { el("tip").textContent = "Show both hands in the camera view to start playing."; }
-      else if (!right) { el("tip").textContent = "Your left hand is tracked. Bring your right hand into view to control loudness."; }
-      else if (!left) { el("tip").textContent = "Pinch detected. Bring your left hand into view to set the pitch and hear the tone."; }
-      else { el("tip").textContent = "Both hands are tracked. Pinch with your right hand for loudness; move your hands apart or together for pitch."; }
+      sctx.stroke();
+    }
+    function drawOverlay(res, w, h) {
+      var hands = res.hands, F = res.F;
+      if (hands.right) { drawHand(hands.right, "#78e0ca", "RIGHT", w, h, F.right); }
+      if (hands.left) { drawHand(hands.left, "#ffc67b", "LEFT", w, h, F.left); }
+      if (mode === "simple") {
+        if (hands.right) { lineBetween(hands.right[4], hands.right[8], w, h, "#ffffff", 2); }
+        if (hands.right && hands.left) { lineBetween(hands.right[5], hands.left[5], w, h, "#fff1cf", 2); }
+      }
     }
     function render() {
       if (!running || !stream) { return; }
@@ -257,21 +829,55 @@
         ctx.clearRect(0, 0, w, h);
         ctx.save(); ctx.translate(w, 0); ctx.scale(-1, 1); ctx.drawImage(camera, 0, 0, w, h); ctx.restore();
         try {
-          var result = landmarker.detectForVideo(canvas, Math.round(performance.now()));
-          var hands = findHands(result);
-          if (hands.right) { drawHand(hands.right, "#78e0ca", "RIGHT", w, h); }
-          if (hands.left) { drawHand(hands.left, "#ffc67b", "LEFT", w, h); }
-          if (hands.right) { lineBetween(hands.right[4], hands.right[8], w, h, "#ffffff", 2); }
-          if (hands.right && hands.left) { lineBetween(hands.right[5], hands.left[5], w, h, "#fff1cf", 2); }
-          updateSound(hands, w, h);
+          var now = performance.now();
+          var result = landmarker.detectForVideo(canvas, Math.round(now));
+          var raw = findHands(result);
+          drawOverlay(step(raw, w, h, now), w, h);
         } catch (e) {
           setStatus("Hand tracking stopped: " + (e && e.message ? e.message : "the video frame could not be processed."), true);
           stop(); return;
         }
         lastVideoTime = camera.currentTime;
       }
+      drawSpectrum();
       raf = requestAnimationFrame(render);
     }
+
+    // ---- Mode selection
+    var modeButtons = Array.prototype.slice.call(document.querySelectorAll("#modes .mode"));
+    function setMode(id) {
+      if (!MODES[id]) { return; }
+      var changed = id !== mode;
+      mode = id; modeState = {}; lastParams = null;
+      var m = MODES[id];
+      modeButtons.forEach(function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-mode") === id ? "true" : "false"); });
+      el("meter-a-title").textContent = m.a[0]; el("meter-a-note").textContent = m.a[1]; el("meter-a-track").setAttribute("aria-label", m.a[2]);
+      el("meter-b-title").textContent = m.b[0]; el("meter-b-note").textContent = m.b[1]; el("meter-b-track").setAttribute("aria-label", m.b[2]);
+      var list = el("mapping"); list.textContent = "";
+      m.map.forEach(function (text, i) {
+        var row = document.createElement("div"), b = document.createElement("b"), s = document.createElement("span");
+        b.textContent = String(i + 1); s.textContent = text; row.appendChild(b); row.appendChild(s); list.appendChild(row);
+      });
+      el("tip").textContent = m.tip;
+      el("volume-value").textContent = "—"; el("pitch-value").textContent = "—";
+      setMeter(el("volume-meter"), 0); setMeter(el("pitch-meter"), 0);
+      snapButton.disabled = !m.snap;
+      if (changed && actx) { var old = voice; voice = buildVoice(id); retire(old); }
+    }
+    modeButtons.forEach(function (b, i) {
+      b.addEventListener("click", function () { setMode(b.getAttribute("data-mode")); });
+      b.addEventListener("keydown", function (e) {
+        var d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+        if (!d) { return; }
+        e.preventDefault();
+        var next = modeButtons[(i + d + modeButtons.length) % modeButtons.length];
+        next.focus(); setMode(next.getAttribute("data-mode"));
+      });
+    });
+    snapButton.addEventListener("click", function () {
+      snap = !snap; snapButton.setAttribute("aria-pressed", snap ? "true" : "false");
+    });
+
     async function loadLandmarker() {
       setStatus("Loading MediaPipe and the hand model…");
       var mp = await import(MP_MODULE);
@@ -289,18 +895,6 @@
         options.baseOptions = { modelAssetPath: MODEL, delegate: "CPU" };
         return await mp.HandLandmarker.createFromOptions(files, options);
       }
-    }
-    function makeAudio() {
-      var AudioContextClass = window.AudioContext || window.webkitAudioContext;
-      if (!AudioContextClass) { throw new Error("This browser does not support the Web Audio API."); }
-      // "playback" asks for a larger audio buffer. The hand model runs on the main
-      // thread, and with the default low-latency buffer a slow frame can starve
-      // the audio thread, which is heard as crackle; the added delay is small.
-      actx = new AudioContextClass({ latencyHint: "playback" });
-      osc = actx.createOscillator(); amp = actx.createGain();
-      osc.type = "sine"; osc.frequency.value = 220; amp.gain.value = 0;
-      osc.connect(amp); amp.connect(actx.destination); osc.start();
-      return actx.resume();
     }
     async function start() {
       if (starting || running) { return; }
@@ -337,15 +931,19 @@
       if (landmarker) { try { landmarker.close(); } catch (e) {} landmarker = null; }
       if (stream) { stream.getTracks().forEach(function (track) { track.stop(); }); stream = null; }
       camera.pause(); camera.srcObject = null;
-      if (amp && actx) {
-        // fade out before the oscillator stops, so that stopping does not click
-        amp.gain.cancelScheduledValues(actx.currentTime);
-        amp.gain.setTargetAtTime(0, actx.currentTime, 0.02);
-        await new Promise(function (resolve) { setTimeout(resolve, 120); });
+      if (master && actx) {
+        // fade out before the oscillators stop, so that stopping does not click
+        master.gain.cancelScheduledValues(actx.currentTime);
+        master.gain.setTargetAtTime(0, actx.currentTime, 0.02);
       }
-      if (osc) { try { osc.stop(); } catch (e) {} osc.disconnect(); osc = null; }
-      if (amp) { amp.disconnect(); amp = null; }
-      if (actx) { try { await actx.close(); } catch (e) {} actx = null; }
+      var old = voice; voice = null;
+      await retire(old);
+      if (actx) {
+        [master, limiter, trim, analyser].forEach(function (n) { if (n) { n.disconnect(); } });
+        try { await actx.close(); } catch (e) {}
+      }
+      actx = null; master = null; limiter = null; trim = null; analyser = null; lastParams = null;
+      held = { right: null, left: null };
       muteButton.disabled = true; muted = false; muteButton.textContent = "Mute"; muteButton.setAttribute("aria-pressed", "false");
       startButton.textContent = "Start camera and synth";
       el("live").classList.remove("on"); el("live-label").textContent = "Camera off";
@@ -353,6 +951,7 @@
       el("volume-value").textContent = "—"; el("pitch-value").textContent = "—";
       setMeter(el("volume-meter"), 0); setMeter(el("pitch-meter"), 0);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
+      drawSpectrum();
     }
     startButton.addEventListener("click", function () {
       if (running) { stop().then(function () { setStatus("Camera stopped. Start again when you are ready."); }); }
@@ -362,9 +961,61 @@
       muted = !muted;
       muteButton.textContent = muted ? "Unmute" : "Mute";
       muteButton.setAttribute("aria-pressed", muted ? "true" : "false");
-      if (amp && actx) { amp.gain.setTargetAtTime(0, actx.currentTime, 0.02); }
+      if (master && actx) { master.gain.setTargetAtTime(muted ? 0 : 1, actx.currentTime, 0.02); }
     });
     window.addEventListener("pagehide", function () { stop(); });
+
+    var params = new URLSearchParams(location.search);
+    setMode(params.get("mode") || "simple");
+    drawSpectrum();
+
+    // ---- Self-test. Opening the page with ?selftest (no camera needed)
+    // feeds moving synthetic hands through every mode for one second each,
+    // with the same step, audio and drawing code as the camera path, and logs
+    // "selftest <mode> rms=<dBFS> peak=<dBFS> sources=<n>" per mode, then the
+    // number of live sources after stopping, which must be 0. Run headless
+    // with --autoplay-policy=no-user-gesture-required.
+    if (params.has("selftest")) {
+      (async function () {
+        var w = canvas.width, h = canvas.height, aspect = w / h, report = [];
+        try {
+          el("empty").hidden = true;
+          await makeAudio();
+          var ids = Object.keys(MODES), buf = new Float32Array(analyser.fftSize);
+          for (var m = 0; m < ids.length; m++) {
+            setMode(ids[m]);
+            var t0 = performance.now(), peak = 0, sumSq = 0, count = 0;
+            while (performance.now() - t0 < 1000) {
+              var tau = (performance.now() - t0) / 1000;
+              var e = 0.5 + 0.5 * Math.sin(2 * Math.PI * 2 * tau); // fingers open and close twice a second
+              var raw = {
+                right: HS.synthHand({ side: "right", palm: { x: 0.7, y: 0.45 - 0.15 * tau }, size: 0.22, aspect: aspect,
+                  ext: [1, e, 1, 1 - e, 0.7], spread: e, roll: 0.3 * tau }),
+                left: HS.synthHand({ side: "left", palm: { x: 0.3 - 0.1 * tau, y: 0.6 - 0.3 * tau }, size: 0.22, aspect: aspect,
+                  ext: [1, 1, e, 1, 1], spread: 1 - e })
+              };
+              var res = step(raw, w, h, performance.now());
+              ctx.clearRect(0, 0, w, h); drawOverlay(res, w, h); drawSpectrum();
+              await new Promise(function (r) { setTimeout(r, 33); });
+              if (tau > 0.4) {
+                analyser.getFloatTimeDomainData(buf);
+                for (var i = 0; i < buf.length; i++) { sumSq += buf[i] * buf[i]; peak = Math.max(peak, Math.abs(buf[i])); }
+                count += buf.length;
+              }
+            }
+            var db = function (x) { return (20 * Math.log10(Math.max(x, 1e-9))).toFixed(1); };
+            var line = "selftest " + ids[m] + " rms=" + db(Math.sqrt(sumSq / Math.max(1, count))) + " peak=" + db(peak) + " sources=" + liveSources;
+            report.push(line); console.log(line);
+          }
+          await stop();
+          await new Promise(function (r) { setTimeout(r, 200); });
+          console.log("selftest stopped live-sources=" + liveSources + " context=" + (actx ? "open" : "closed"));
+          setStatus("Self-test finished: " + report.length + " modes. See the console.");
+        } catch (err) {
+          console.error("selftest failed: " + (err && err.message ? err.message : err));
+        }
+      }());
+    }
   }());
   </script>
 </body>
