@@ -112,7 +112,7 @@ Cocktail party effect
 : The ability to focus on one voice among many competing sounds, combining spatial hearing with selective attention.
 
 Communicative actions
-: Actions whose purpose is to convey meaning, emotion, or instructions to other performers or the audience, such as a conductor's beat, a nod to cue an entry, or an expressive hand movement; one of the four categories of music-related body motion, and the one in which the gesture, the meaning-bearing part, dominates.
+: Actions whose purpose is to convey meaning, emotion, or instructions to other performers or the audience, such as a conductor's beat, a nod to cue an entry, or an expressive hand movement; one of the five categories of music-related body motion, and the one in which the gesture, the meaning-bearing part, dominates.
 
 Consonance
 : The perceived stability of simultaneous pitches, as against the tension of dissonance; shaped both by the auditory system and by cultural exposure.
@@ -200,6 +200,9 @@ Event-related potential (ERP)
 
 Eye tracking
 : Measuring where the eyes are directed over time, used to study visual attention during score reading, performance, and multimedia.
+
+FAIR principles
+: Guidelines asking that research data be findable, accessible, interoperable, and reusable, through persistent identifiers, rich metadata, open formats, and clear licences.
 
 Feature extraction
 : Computing compact descriptors from audio, such as spectral centroid, chroma, or onset strength, that stand in for perceptual or musical qualities in later analysis.
@@ -303,6 +306,9 @@ Labanotation
 Latency
 : The delay between the input to a system and its output, from the buffer of an audio interface to the analysis window, lookahead and processing time of a machine listener; the central constraint of anything that must respond while the music plays.
 
+Licence
+: The terms under which others may use a work or a dataset; open licences such as CC BY (credit the author) and CC0 (no conditions) allow reuse without asking.
+
 Listening
 : The active, attentive interpretation of sound, as opposed to the passive registration of hearing.
 
@@ -318,6 +324,9 @@ Loudness
 Machine listening
 : The use of signal processing and machine learning to turn sound into structured information: features, events, labels, and transcriptions; also called computer audition.
 
+Markerless motion capture
+: Motion capture from ordinary video, without markers or sensors on the body, using pose estimation; easy to set up, but less precise than marker-based systems.
+
 Markov chain
 : A model that predicts the next event from the last few events alone, by counting how often each continuation followed them in a collection; the earliest generative model for melody.
 
@@ -330,6 +339,9 @@ McGurk effect
 Mel-frequency cepstral coefficients (MFCCs)
 : A compact numerical description of the spectral envelope on a perceptually spaced frequency scale, widely used as a correlate of timbre, long a standard feature in speech and music classification.
 
+Metadata
+: Data that describe other data, such as the title, performer, date, and format of a recording.
+
 Metre
 : A hierarchical framework of nested pulse levels, from fast subdivisions through the beat to bar-length groupings, against which rhythms are heard.
 
@@ -340,7 +352,7 @@ Metronome
 : A device that produces clicks at a set rate; the clockwork version of Maelzel from 1815 gave rise to the metronome marking, such as a quarter note equals 120.
 
 Micromotion
-: The tiny involuntary movements, at millimetre scale, that remain when a person tries to stand completely still, measurable with motion capture.
+: The tiny involuntary motion, at millimetre scale, that remains when a person tries to stand completely still, measurable with motion capture.
 
 Microrhythm
 : Timing and shaping of events at a scale below about 100 milliseconds, around the beat and subdivision levels, including asynchrony, beat delay, and swing.
@@ -414,6 +426,9 @@ Organology
 Overtone
 : Any partial above the fundamental of a complex tone; the counting is shifted by one relative to harmonics, so the first overtone is the second harmonic.
 
+Paradata
+: Data about how other data were made, such as the recording set-up or the steps of an analysis.
+
 Parasympathetic nervous system
 : The calming branch of the autonomic nervous system, dominant during rest and relaxing music, and reflected in higher heart rate variability.
 
@@ -471,6 +486,9 @@ Posture
 Precedence effect
 : The dominance of the first-arriving wavefront in determining a sound's perceived direction, which keeps room reflections from confusing localisation.
 
+Pseudonymised data
+: Personal data in which names are replaced by codes; they are still personal data, since the codes can be linked back to the people.
+
 Psychoacoustics
 : The study of how physical sound relates to what listeners actually perceive, covering loudness, pitch, timbre, and spatial hearing.
 
@@ -505,7 +523,7 @@ Saccade
 : A rapid jump of the eyes between fixations, lasting tens of milliseconds, during which visual intake is largely suppressed.
 
 Sampling rate
-: The number of amplitude measurements taken per second when digitising a signal, which must exceed twice the highest frequency to be captured.
+: The number of measurements taken per second when digitising a signal, such as sound, motion, or pupil size; for sound it must exceed twice the highest frequency to be captured.
 
 Schizophonia
 : Schafer's term for the split between a sound and its original source that recording technology makes possible.
@@ -532,13 +550,16 @@ Sound-accompanying actions
 : Movements made to sound rather than for producing it, such as dancing or air-instrument playing, one category in the taxonomy of music-related body motion.
 
 Sound-facilitating actions
-: Support movements that do not themselves produce sound but help performance, such as a pianist's arm trajectories or breathing.
+: Support movements that do not themselves produce sound but help performance, such as positioning the elbow, a pianist's arm trajectories, or breathing.
 
 Sound object
 : Schaeffer's term for the perceptual unit of listening, a chunk of sound of roughly half a second to five seconds heard as one event.
 
+Sound-modifying actions
+: Movements that shape a sound once it is sounding, such as vibrato or a change of bow pressure, one category in the taxonomy of music-related body motion.
+
 Sound-producing actions
-: Movements that generate sound directly, divided into excitation, such as striking or bowing, and modification, such as fingering.
+: Movements that generate sound directly, by selection, such as fingering a note, and excitation, such as striking or bowing.
 
 Sound signal
 : In Schafer's soundscape vocabulary, a foreground sound that is listened to consciously because it carries information, such as a siren, a bell, or a bird call; the counterpart of the keynote, and unrelated to the signal of signal processing.
@@ -677,4 +698,5 @@ Volume
 
 Window
 : The short segment of signal, tapered at its edges, that is analysed at each step when computing a spectrogram, with its size setting the trade-off between time and frequency resolution.
+
 ```

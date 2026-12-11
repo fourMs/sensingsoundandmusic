@@ -1,5 +1,31 @@
 # TODO
 
+## Done 2026-12-11
+
+From the harmonisation review of the MUS1053V Motion Capture and MUS1054V Pupillometry courses
+(`Undervisning/2027v/Pupillometry/drafts/2026-12-10-ssm-harmonisation.md`):
+
+- The body: five categories of music-related body motion. Sound-modifying actions (shaping a
+  sound once it sounds, such as vibrato) are separate from sound-producing ones (selection and
+  excitation); sound-facilitating actions include positioning the elbow. The figure has five
+  boxes, and the summary and glossary follow. The two courses' dictionaries use the same five.
+- The body: markerless capture jitters by more than standstill sway, so it does not suit
+  micromotion, and the model version should be reported. The Musical Gestures Toolbox is named
+  after videograms and motiongrams.
+- Vision: the tracker table gives glasses 60–200 Hz and 1–1.5°, as MUS1054V step 4.5 does, and
+  a row and a paragraph on VR and MR headsets (`Schuetz2022`, checked on Crossref).
+- Machine listening: FAIR principles (`Wilkinson2016`, checked on Crossref), licences and
+  pseudonymised data. Glossary: FAIR principles, Licence, Markerless motion capture, Metadata,
+  Paradata, Pseudonymised data, Sound-modifying actions; Micromotion says motion; Sampling rate
+  covers motion and pupil size.
+- The HTML build is clean. Committed, not pushed.
+- [ARJ] Push and deploy.
+- [ARJ] The body says "around 5 mm/s of head sway" for the 700 people in the Championships of
+  Standstill; MUS1053V step 5.7 gives 6.5 mm/s for the first study with 91 participants. Where
+  does 5 mm/s come from? Recommendation: cite the source, or add the 6.5 mm/s of the first study.
+- [ARJ] Is "After Jensenius2022" still right for the five-category figure, or should it read
+  "Adapted from"? Recommendation: "Adapted from", if the 2022 book has four categories.
+
 ## Done 2026-12-06
 
 - The hand synth (`book/apps/hand-synth/`) has six modes: Simple, the default the book describes,
