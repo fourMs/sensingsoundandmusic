@@ -597,6 +597,9 @@ Standing wave
 Standstill paradigm
 : The experimental approach of asking participants to stand as still as possible while music plays, so that involuntary micromotion can be measured.
 
+Stationary
+: Describing a signal whose statistical properties, such as its spectrum and level, stay the same over time, like white noise or a steady ventilation hum; waves and rain have roughly the same colour but are not stationary.
+
 Stem
 : One instrument or voice of a mix as a separate track, either kept from the production or estimated afterwards by source separation.
 

@@ -1,5 +1,15 @@
 # TODO
 
+## Done 2026-12-13
+
+- Acoustics: new subsection "Colour and change over time" (anchor `noise-over-time`), with the
+  vertical (spectrum, colour) and horizontal (change over time) dimensions of noise, stationarity,
+  and a figure of one pink noise with three envelopes (steady, swelling, bursts). Written so that
+  Alexander can point a journalist to it.
+- Listening: standing still during a soundwalk, linked to the micromotion section, and a fourth
+  step in the soundwalking exercise.
+- Glossary: Stationary.
+
 ## Done 2026-12-11
 
 From the harmonisation review of the MUS1053V Motion Capture and MUS1054V Pupillometry courses
