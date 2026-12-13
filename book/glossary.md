@@ -4,7 +4,7 @@ This page collects the technical vocabulary of the book in one place, as a looku
 
 ```{glossary}
 Absolute pitch
-: The ability to name or produce a specific pitch without hearing a reference tone first.
+: The ability to name or produce a specific pitch without hearing a reference tone first. It varies by degree from person to person rather than being simply present or absent.
 
 Acousmatic listening
 : Listening to sound separated from its visible source, typically over loudspeakers, which directs attention to the qualities of the sound itself.
