@@ -9,6 +9,12 @@
 - Listening: standing still during a soundwalk, linked to the micromotion section, and a fourth
   step in the soundwalking exercise.
 - Glossary: Stationary.
+- App: `apps/timbre-in-time/`, one source shaped by an envelope, three LFOs and random events,
+  with a scrolling level trace and spectrogram; linked from acoustics (exercise after "Colour and
+  change over time") and electroacoustics (after the ADSR figure), listed in `apps/README-content.md`.
+  Checked headless in Chromium through all presets, no script errors; not yet heard on speakers.
+- Listening: the Deichman library performance (Still Standing, "Standing still together") as
+  evidence that walking and standing differ between people too.
 
 ## Done 2026-12-11
 
