@@ -20,7 +20,8 @@ build.
 - `noise-explorer/` — the noise colours (white, pink, brownian, blue, grey)
   as continuous textures or short impulses of adjustable length, with live
   waveform and spectrum. Chapter: *Acoustics*.
-- `timbre-in-time/` — one source (noise colours or a tone) shaped over time by
+- `timbre-in-time/` — one source (the five noise colours of the acoustics
+  chapter, generated the same way, or a tone) shaped over time by
   an ADSR envelope with regular or random triggering and three LFOs (amplitude,
   filter frequency, pitch), with presets from waterfall and waves to rain,
   plucked notes, tremolo, vibrato and a filter sweep, and a scrolling level

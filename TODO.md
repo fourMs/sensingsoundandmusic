@@ -9,6 +9,9 @@
 - Listening: standing still during a soundwalk, linked to the micromotion section, and a fourth
   step in the soundwalking exercise.
 - Glossary: Stationary.
+- App: `timbre-in-time` now has all five noise colours of the acoustics chapter (white, pink,
+  brownian, blue, grey), generated in the frequency domain as in the chapter; octave-band slopes
+  measured in node.
 - App: `apps/timbre-in-time/`, one source shaped by an envelope, three LFOs and random events,
   with a scrolling level trace and spectrogram; linked from acoustics (exercise after "Colour and
   change over time") and electroacoustics (after the ADSR figure), listed in `apps/README-content.md`.
