@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Timbre in time</title>
+  <style>
+    :root {
+      --bg: #ffffff; --panel: #f9fafb; --surface: #f3f4f6; --canvas: #ffffff;
+      --fg: #111827; --prose: #44403c; --muted: #6b7280;
+      --border: #e5e7eb; --border-strong: #d1d5db;
+      --accent: #2563eb; --accent-fg: #ffffff; --accent-bg: #eff6ff; --focus: #3b82f6;
+      --link: #1d4ed8; --link-hover: #3b82f6; --link-underline: #60a5fa; --code: #be185d;
+      --danger: #dc2626;
+      --c0: #1f77b4; --c1: #ff7f0e; --c2: #2ca02c; --c3: #d62728; --c4: #9467bd;
+      --c1-text: #b2590a;
+      --font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      color-scheme: light dark;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1c1917; --panel: #292524; --surface: #1e293b; --canvas: #1c1917;
+        --fg: #ffffff; --prose: #d6d3d1; --muted: #d1d5db;
+        --border: #4b5563; --border-strong: #6b7280;
+        --accent: #60a5fa; --accent-fg: #1c1917; --accent-bg: #3b82f633; --focus: #60a5fa;
+        --link: #60a5fa; --link-hover: #93c5fd; --link-underline: #3b82f6; --code: #f472b6;
+        --danger: #f87171; --c1-text: #ff7f0e;
+      }
+    }
+    * { box-sizing: border-box; }
+    h2, h3, legend, label, summary, th { color: var(--fg); }
+    a { color: var(--link); text-decoration-color: var(--link-underline); font-weight: 500; }
+    a:hover { color: var(--link-hover); text-decoration-color: var(--link-hover); }
+    code, kbd, samp { font-family: var(--mono); font-size: 0.875em; }
+    code { color: var(--code); }
+    fieldset { min-width: 0; }
+    select { max-width: 100%; }
+    body {
+      font-family: var(--font);
+      margin: 0 auto; padding: 16px; max-width: 780px;
+      background: var(--bg); color: var(--prose); line-height: 1.5;
+    }
+    h1 { font-size: 1.875rem; font-weight: 800; line-height: 1.2; color: var(--fg); margin: 0 0 12px; }
+    p.intro { margin: 0 0 16px; line-height: 1.75; max-width: 65ch; }
+    .hint { font-size: 0.9rem; color: var(--muted); margin: 4px 0 0; }
+    fieldset {
+      border: 1px solid var(--border); border-radius: 6px;
+      margin: 0 0 12px; padding: 10px 12px; background: var(--panel);
+    }
+    legend { font-weight: 600; font-size: 1rem; padding: 0 6px; }
+    label { font-weight: 600; font-size: 0.9rem; display: block; }
+    .vals { font-weight: normal; color: var(--muted); margin-left: 4px; font-family: var(--mono); font-size: 0.85rem; }
+    input[type="range"] { width: 100%; margin: 2px 0 4px; accent-color: var(--accent); }
+    button, select {
+      background: var(--bg); color: var(--fg); border: 1px solid var(--border-strong);
+      border-radius: 6px; padding: 8px 14px; font-size: 1rem; cursor: pointer; font-family: var(--font);
+    }
+    select { padding: 6px 10px; }
+    button.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); font-weight: 600; }
+    button[aria-pressed="true"] { background: var(--accent-bg); color: var(--accent); border-color: var(--accent); }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 4px 16px; }
+    canvas { display: block; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 6px; margin-top: 10px; background: var(--canvas); }
+    details.more { margin-top: 20px; border-radius: 6px; overflow: hidden; background: var(--panel); box-shadow: 0 1px 3px 0 #0000001a, 0 1px 2px -1px #0000001a; color: var(--prose); }
+    details.more summary { cursor: pointer; font-weight: 500; font-size: 1.125rem; color: var(--fg); background: var(--surface); padding: 4px 12px; }
+    details.more > :not(summary) { margin-left: 12px; margin-right: 12px; }
+    details.more > :last-child { margin-bottom: 12px; }
+    details.more h3 { font-size: 1.125rem; font-weight: 600; margin-top: 16px; margin-bottom: 4px; }
+    details.more p, details.more li { line-height: 1.75; max-width: 65ch; }
+    details.more p { margin-top: 8px; margin-bottom: 8px; }
+    :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  </style>
+</head>
+<body>
+  <h1>Timbre in time</h1>
+  <p class="intro">The colour of a noise, or the timbre of a tone, is what sounds at the same time: the vertical dimension of a sound. Here you can add the horizontal dimension, how the sound develops over time, with an envelope, three LFOs and random events. Start with a preset, then watch how the spectrogram and the level change while the source stays the same.</p>
+
+  <div class="row">
+    <button type="button" id="power" class="primary">Start sound</button>
+    <label style="flex:1; min-width:160px; margin:0;">Volume <span class="vals" id="volv"></span>
+      <input type="range" id="vol" min="0" max="100" step="1" value="40"/>
+    </label>
+  </div>
+
+  <fieldset>
+    <legend>Presets</legend>
+    <div class="row" id="presets">
+      <button type="button" data-preset="waterfall">Waterfall</button>
+      <button type="button" data-preset="waves">Waves</button>
+      <button type="button" data-preset="wind">Wind</button>
+      <button type="button" data-preset="rain">Rain on a roof</button>
+      <button type="button" data-preset="pluck">Plucked notes</button>
+      <button type="button" data-preset="tremolo">Tremolo</button>
+      <button type="button" data-preset="vibrato">Vibrato</button>
+      <button type="button" data-preset="wah">Filter sweep</button>
+    </div>
+    <p class="hint" id="presetdesc"></p>
+  </fieldset>
+
+  <fieldset>
+    <legend>Source: the vertical dimension</legend>
+    <div class="grid">
+      <div>
+        <label for="src">Sound</label>
+        <select id="src">
+          <option value="white">White noise</option>
+          <option value="pink">Pink noise</option>
+          <option value="brown">Brownian (red) noise</option>
+          <option value="blue">Blue noise</option>
+          <option value="grey">Grey noise</option>
+          <option value="saw">Sawtooth tone (110 Hz)</option>
+          <option value="square">Square tone (110 Hz)</option>
+        </select>
+      </div>
+      <div>
+        <label for="cutoff">Low-pass filter <span class="vals" id="cutoffv"></span></label>
+        <input type="range" id="cutoff" min="0" max="1" step="0.001" value="1"/>
+      </div>
+      <div>
+        <label for="q">Filter resonance <span class="vals" id="qv"></span></label>
+        <input type="range" id="q" min="0.5" max="12" step="0.1" value="0.7"/>
+      </div>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Envelope: events in time</legend>
+    <div class="grid">
+      <div>
+        <label for="trig">Trigger</label>
+        <select id="trig">
+          <option value="off">Off (steady sound)</option>
+          <option value="regular">Regular</option>
+          <option value="random">Random</option>
+        </select>
+      </div>
+      <div>
+        <label for="rate">Events per second <span class="vals" id="ratev"></span></label>
+        <input type="range" id="rate" min="0.25" max="30" step="0.25" value="2"/>
+      </div>
+      <div>
+        <label for="att">Attack <span class="vals" id="attv"></span></label>
+        <input type="range" id="att" min="0.001" max="1" step="0.001" value="0.005"/>
+      </div>
+      <div>
+        <label for="dec">Decay <span class="vals" id="decv"></span></label>
+        <input type="range" id="dec" min="0.005" max="2" step="0.005" value="0.3"/>
+      </div>
+      <div>
+        <label for="sus">Sustain <span class="vals" id="susv"></span></label>
+        <input type="range" id="sus" min="0" max="1" step="0.01" value="0"/>
+      </div>
+      <div>
+        <label for="rel">Release <span class="vals" id="relv"></span></label>
+        <input type="range" id="rel" min="0.005" max="2" step="0.005" value="0.1"/>
+      </div>
+    </div>
+    <p class="hint">Each event is a note or a burst: the level rises during the attack, falls during the decay to the sustain level, and dies away during the release.</p>
+  </fieldset>
+
+  <fieldset>
+    <legend>LFOs: slow, continuous change</legend>
+    <div class="grid" id="lfos"></div>
+    <p class="hint">A low-frequency oscillator (LFO) moves a parameter up and down below the range of hearing, from one cycle every twenty seconds to twenty cycles a second. Random gives a new smooth target value in every cycle.</p>
+  </fieldset>
+
+  <canvas id="level" width="900" height="110" aria-label="Level over time"></canvas>
+  <canvas id="spec" width="900" height="300" aria-label="Scrolling spectrogram"></canvas>
+  <p class="hint" id="status">The display shows the last 15 seconds. Press Start sound to begin.</p>
+
+  <details class="more">
+  <summary>More about this app</summary>
+  <h3>Vertical and horizontal</h3>
+  <p>A musical score has two dimensions. The vertical is what sounds at the same time, as in the notes of a chord, and the horizontal is what happens over time, as in melody and rhythm. A spectrum shows only the vertical: how the energy is spread across frequencies, averaged over the whole sound. The colour of a noise and much of the timbre of a tone are vertical properties.</p>
+  <p>The five noise colours in the source menu, white, pink, brownian, blue and grey, are also <em>stationary</em>: they sound the same after one second as after ten minutes. Most sounds around us are not. The presets keep the source the same and only add temporal development: a waterfall is close to stationary, waves swell and fade every few seconds, wind changes slowly and irregularly, and rain on a roof is many short, separate drops.</p>
+  <h3>Things to try</h3>
+  <ul>
+    <li>Choose Waves and set the amplitude LFO depth to zero. What is left of the waves?</li>
+    <li>Choose Rain on a roof and raise the events per second towards 30. When do the separate drops merge into a texture?</li>
+    <li>Choose Plucked notes and lengthen the attack. When does the sound stop being plucked?</li>
+    <li>Set the amplitude LFO to a rate above about 15 Hz. The change over time is now so fast that it is heard as roughness, a quality of the timbre itself.</li>
+    <li>Compare the filter sweep with the tremolo. The tremolo changes only the level, while the filter sweep changes the vertical dimension over time, which the spectrogram shows as a moving band.</li>
+  </ul>
+  <h3>How it works</h3>
+  <p>The noise colours are made as in the acoustics chapter: white noise is shaped in the frequency domain so its power falls 3 dB per octave (pink), falls 6 dB per octave (brownian) or rises 3 dB per octave (blue), and grey noise follows an inverted A-weighting curve, limited to 15 dB of boost or cut. The sound passes through a low-pass filter and a gain stage. Each LFO is an oscillator connected to one parameter: the gain (tremolo), the filter frequency (sweep) or the pitch (vibrato, which on noise shifts the whole spectrum). With the envelope on, every event starts its own copy of the source with its own attack, decay, sustain and release. The section <a href="https://fourms.github.io/sensingsoundandmusic/acoustics/#noise-over-time" target="_blank" rel="noopener">Colour and change over time</a> in the acoustics chapter explains the distinction, and the <a href="../noise-explorer/">noise explorer</a> plays the noise colours on their own.</p>
+  </details>
+
+  <script>
+(function () {
+  "use strict";
+  var el = function (id) { return document.getElementById(id); };
+  var ctx = null, master = null, analyser = null, filter = null, ampGain = null;
+  var running = false, steady = null, timer = null, nextEvent = 0;
+  var buffers = {};
+  var LFO_DEFS = [
+    { key: "amp", name: "Amplitude (tremolo)", unit: "", max: 1, step: 0.01 },
+    { key: "filt", name: "Filter frequency (sweep)", unit: " oct", max: 4, step: 0.05 },
+    { key: "pitch", name: "Pitch (vibrato)", unit: " cents", max: 200, step: 1 }
+  ];
+  var lfos = {};
+
+  // ---- controls for the LFOs ----
+  var lfoBox = el("lfos");
+  LFO_DEFS.forEach(function (d) {
+    var div = document.createElement("div");
+    div.innerHTML =
+      '<label>' + d.name + '</label>' +
+      '<select id="' + d.key + 'Shape" aria-label="' + d.name + ' shape">' +
+      '<option value="sine">Sine</option><option value="triangle">Triangle</option>' +
+      '<option value="square">Square</option><option value="random">Random</option></select>' +
+      '<label for="' + d.key + 'Rate">Rate <span class="vals" id="' + d.key + 'RateV"></span></label>' +
+      '<input type="range" id="' + d.key + 'Rate" min="0" max="1" step="0.001" value="0.5"/>' +
+      '<label for="' + d.key + 'Depth">Depth <span class="vals" id="' + d.key + 'DepthV"></span></label>' +
+      '<input type="range" id="' + d.key + 'Depth" min="0" max="' + d.max + '" step="' + d.step + '" value="0"/>';
+    lfoBox.appendChild(div);
+  });
+
+  // LFO rate slider is logarithmic, 0.05 to 20 Hz
+  function lfoRate(key) { return 0.05 * Math.pow(400, parseFloat(el(key + "Rate").value)); }
+  function setLfoRate(key, hz) { el(key + "Rate").value = Math.log(hz / 0.05) / Math.log(400); }
+  // filter slider is logarithmic, 100 Hz to 12 kHz
+  function cutoffHz() { return 100 * Math.pow(120, parseFloat(el("cutoff").value)); }
+  function setCutoff(hz) { el("cutoff").value = Math.log(hz / 100) / Math.log(120); }
+
+  // ---- noise buffers ----
+  // Generated as in the acoustics chapter: white noise shaped in the frequency domain by
+  // f^(-beta/2) (white 0, pink 1, brownian 2, blue -1), and grey noise as white noise shaped by
+  // the inverse A-weighting curve, limited to +/-15 dB. The buffer is 2^18 samples and the shaping
+  // is circular, so the loop has no seam.
+  var NOISE_N = 1 << 18;
+  function fft(re, im, inverse) {
+    var n = re.length, i, j, k, len, tr, ti;
+    for (i = 1, j = 0; i < n; i++) {
+      var bit = n >> 1;
+      for (; j & bit; bit >>= 1) { j ^= bit; }
+      j ^= bit;
+      if (i < j) { tr = re[i]; re[i] = re[j]; re[j] = tr; ti = im[i]; im[i] = im[j]; im[j] = ti; }
+    }
+    for (len = 2; len <= n; len <<= 1) {
+      var ang = 2 * Math.PI / len * (inverse ? 1 : -1), wr = Math.cos(ang), wi = Math.sin(ang);
+      for (i = 0; i < n; i += len) {
+        var cr = 1, ci = 0;
+        for (k = 0; k < len / 2; k++) {
+          var a = i + k, b = a + len / 2;
+          tr = re[b] * cr - im[b] * ci; ti = re[b] * ci + im[b] * cr;
+          re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti;
+          var nr = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = nr;
+        }
+      }
+    }
+  }
+  function aWeighting(f) {
+    var f2 = f * f;
+    return 12194 * 12194 * f2 * f2 /
+      ((f2 + 20.6 * 20.6) * Math.sqrt((f2 + 107.7 * 107.7) * (f2 + 737.9 * 737.9)) * (f2 + 12194 * 12194));
+  }
+  function noise(type, sr) {
+    var n = NOISE_N, re = new Float64Array(n), im = new Float64Array(n), i;
+    for (i = 0; i < n; i++) {   // Gaussian white noise (Box-Muller)
+      re[i] = Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
+    }
+    fft(re, im, false);
+    var beta = { white: 0, pink: 1, brown: 2, blue: -1 }[type], a1k = aWeighting(1000);
+    var lo = Math.pow(10, -15 / 20), hi = Math.pow(10, 15 / 20);
+    for (i = 0; i <= n / 2; i++) {
+      var f = i * sr / n, g;
+      if (i === 0) { g = 0; }
+      else if (type === "grey") { g = Math.min(hi, Math.max(lo, a1k / aWeighting(f))); }
+      else { g = Math.pow(f, -beta / 2); }
+      re[i] *= g; im[i] *= g;
+      if (i > 0 && i < n / 2) { re[n - i] *= g; im[n - i] *= g; }
+    }
+    fft(re, im, true);
+    var out = new Float32Array(n), sum = 0;
+    for (i = 0; i < n; i++) { sum += re[i] * re[i]; }
+    var k = 0.15 / (Math.sqrt(sum / n) || 1);
+    for (i = 0; i < n; i++) { out[i] = re[i] * k; }
+    return out;
+  }
+  function bufferFor(type) {
+    if (!buffers[type]) {
+      var b = ctx.createBuffer(1, NOISE_N, ctx.sampleRate);
+      b.copyToChannel(noise(type, ctx.sampleRate), 0);
+      buffers[type] = b;
+    }
+    return buffers[type];
+  }
+
+  // ---- audio graph ----
+  function makeLfo(param) {
+    var depth = ctx.createGain(); depth.gain.value = 0; depth.connect(param);
+    var osc = ctx.createOscillator(); osc.frequency.value = 1; osc.start();
+    var cs = ctx.createConstantSource(); cs.offset.value = 0; cs.start();
+    return { depth: depth, osc: osc, cs: cs, shape: null, next: 0 };
+  }
+  function ensureAudio() {
+    if (ctx) { return; }
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    filter = ctx.createBiquadFilter(); filter.type = "lowpass";
+    ampGain = ctx.createGain();
+    master = ctx.createGain();
+    analyser = ctx.createAnalyser(); analyser.fftSize = 4096;
+    analyser.smoothingTimeConstant = 0.2; analyser.minDecibels = -110; analyser.maxDecibels = -30;
+    filter.connect(ampGain); ampGain.connect(master); master.connect(analyser); analyser.connect(ctx.destination);
+    lfos.amp = makeLfo(ampGain.gain);
+    lfos.filt = makeLfo(filter.detune);
+    lfos.pitch = makeLfo(ctx.createGain().gain); // pitch depth node is connected to each voice
+    applyAll();
+  }
+
+  function makeSource(t) {
+    var src = el("src").value, s;
+    if (src === "saw" || src === "square") {
+      s = ctx.createOscillator(); s.type = src === "saw" ? "sawtooth" : "square";
+      s.frequency.value = 110; s.start(t);
+      s.level = src === "saw" ? 0.18 : 0.12;
+    } else {
+      s = ctx.createBufferSource(); s.buffer = bufferFor(src); s.loop = true;
+      s.start(t, Math.random() * 3.5);
+      s.level = 1;
+    }
+    lfos.pitch.depth.connect(s.detune);
+    return s;
+  }
+
+  function startSteady() {
+    stopSteady();
+    var t = ctx.currentTime, s = makeSource(t), g = ctx.createGain();
+    g.gain.setValueAtTime(0, t); g.gain.setTargetAtTime(s.level, t, 0.05);
+    s.connect(g); g.connect(filter);
+    steady = { s: s, g: g };
+  }
+  function stopSteady() {
+    if (!steady) { return; }
+    var t = ctx.currentTime;
+    steady.g.gain.cancelScheduledValues(t); steady.g.gain.setTargetAtTime(0, t, 0.05);
+    steady.s.stop(t + 0.4);
+    steady = null;
+  }
+
+  function num(id) { return parseFloat(el(id).value); }
+  function spawn(t, period) {
+    var s = makeSource(t), g = ctx.createGain(), L = s.level;
+    var a = num("att"), d = num("dec"), su = num("sus"), r = num("rel");
+    var hold = el("trig").value === "regular" ? Math.max(a + d, 0.6 * period) : a + d;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(L, t + a);
+    g.gain.setTargetAtTime(su * L, t + a, d / 3);
+    g.gain.setTargetAtTime(0, t + hold, r / 3 + 0.001);
+    s.connect(g); g.connect(filter);
+    s.stop(t + hold + r + 0.1);
+  }
+
+  function tick() {
+    if (!running) { return; }
+    var now = ctx.currentTime, ahead = now + 0.12, trig = el("trig").value, rate = num("rate");
+    if (trig !== "off") {
+      if (nextEvent < now) { nextEvent = now + 0.02; }
+      while (nextEvent < ahead) {
+        var gap = trig === "regular" ? 1 / rate : -Math.log(1 - Math.random()) / rate;
+        spawn(nextEvent, gap);
+        nextEvent += gap;
+      }
+    }
+    // random LFOs: a new smooth target value in every cycle
+    LFO_DEFS.forEach(function (d) {
+      var o = lfos[d.key];
+      if (o.shape !== "random") { return; }
+      if (o.next < now) { o.next = now; }
+      while (o.next < ahead) {
+        var period = 1 / lfoRate(d.key);
+        o.cs.offset.setTargetAtTime(Math.random() * 2 - 1, o.next, period / 3);
+        o.next += period;
+      }
+    });
+  }
+
+  // ---- parameters ----
+  function fmtS(v) { return v < 1 ? Math.round(v * 1000) + " ms" : v.toFixed(2) + " s"; }
+  function applyAll() {
+    el("volv").textContent = el("vol").value + " %";
+    el("cutoffv").textContent = Math.round(cutoffHz()) + " Hz";
+    el("qv").textContent = num("q").toFixed(1);
+    el("ratev").textContent = num("rate").toFixed(2);
+    el("attv").textContent = fmtS(num("att"));
+    el("decv").textContent = fmtS(num("dec"));
+    el("susv").textContent = Math.round(num("sus") * 100) + " %";
+    el("relv").textContent = fmtS(num("rel"));
+    LFO_DEFS.forEach(function (d) {
+      var hz = lfoRate(d.key);
+      el(d.key + "RateV").textContent = (hz < 1 ? hz.toFixed(2) : hz.toFixed(1)) + " Hz";
+      var dep = num(d.key + "Depth");
+      el(d.key + "DepthV").textContent = d.key === "amp" ? Math.round(dep * 100) + " %" : dep + d.unit;
+    });
+    if (!ctx) { return; }
+    var t = ctx.currentTime;
+    master.gain.setTargetAtTime(num("vol") / 100, t, 0.03);
+    filter.frequency.setTargetAtTime(cutoffHz(), t, 0.03);
+    filter.Q.setTargetAtTime(num("q"), t, 0.03);
+    LFO_DEFS.forEach(function (d) {
+      var o = lfos[d.key], shape = el(d.key + "Shape").value, dep = num(d.key + "Depth");
+      if (shape !== o.shape) {
+        try { o.osc.disconnect(); } catch (e) {}
+        try { o.cs.disconnect(); } catch (e) {}
+        if (shape === "random") { o.cs.connect(o.depth); o.next = 0; }
+        else { o.osc.type = shape; o.osc.connect(o.depth); }
+        o.shape = shape;
+      }
+      o.osc.frequency.setTargetAtTime(lfoRate(d.key), t, 0.03);
+      var g = d.key === "amp" ? dep / 2 : d.key === "filt" ? dep * 1200 : dep;
+      o.depth.gain.setTargetAtTime(g, t, 0.03);
+    });
+    // amplitude LFO swings the gain between 1 - depth and 1
+    ampGain.gain.setTargetAtTime(1 - num("ampDepth") / 2, t, 0.03);
+  }
+
+  var PRESETS = {
+    waterfall: { d: "Steady pink noise: no change over time, a stationary sound.",
+      src: "pink", cutoff: 12000, q: 0.7, trig: "off",
+      amp: ["sine", 0.2, 0], filt: ["sine", 0.2, 0], pitch: ["sine", 5, 0] },
+    waves: { d: "The same pink noise, swelling and fading about every seven seconds, a little brighter at the crest.",
+      src: "pink", cutoff: 2500, q: 0.7, trig: "off",
+      amp: ["sine", 0.15, 0.9], filt: ["sine", 0.15, 1.5], pitch: ["sine", 5, 0] },
+    wind: { d: "Pink noise whose level and brightness drift slowly and irregularly.",
+      src: "pink", cutoff: 1200, q: 2, trig: "off",
+      amp: ["random", 0.4, 0.7], filt: ["random", 0.3, 2], pitch: ["sine", 5, 0] },
+    rain: { d: "White noise in short bursts at random times, like separate drops.",
+      src: "white", cutoff: 7000, q: 0.7, trig: "random", rate: 12, a: 0.001, dc: 0.03, s: 0, r: 0.01,
+      amp: ["sine", 0.2, 0], filt: ["sine", 0.2, 0], pitch: ["sine", 5, 0] },
+    pluck: { d: "A sawtooth tone with a fast attack and a decay to silence, twice a second.",
+      src: "saw", cutoff: 3000, q: 0.7, trig: "regular", rate: 2, a: 0.003, dc: 0.35, s: 0, r: 0.1,
+      amp: ["sine", 0.2, 0], filt: ["sine", 0.2, 0], pitch: ["sine", 5, 0] },
+    tremolo: { d: "A steady sawtooth tone whose level moves up and down six times a second.",
+      src: "saw", cutoff: 3000, q: 0.7, trig: "off",
+      amp: ["sine", 6, 0.8], filt: ["sine", 0.2, 0], pitch: ["sine", 5, 0] },
+    vibrato: { d: "A steady sawtooth tone whose pitch moves 40 cents up and down 5.5 times a second.",
+      src: "saw", cutoff: 3000, q: 0.7, trig: "off",
+      amp: ["sine", 0.2, 0], filt: ["sine", 0.2, 0], pitch: ["sine", 5.5, 40] },
+    wah: { d: "A sawtooth tone through a resonant filter that sweeps up and down: the vertical dimension changes over time.",
+      src: "saw", cutoff: 800, q: 8, trig: "off",
+      amp: ["sine", 0.2, 0], filt: ["triangle", 0.5, 2.5], pitch: ["sine", 5, 0] }
+  };
+
+  function loadPreset(name) {
+    var p = PRESETS[name];
+    el("src").value = p.src; setCutoff(p.cutoff); el("q").value = p.q; el("trig").value = p.trig;
+    if (p.trig !== "off") {
+      el("rate").value = p.rate; el("att").value = p.a; el("dec").value = p.dc;
+      el("sus").value = p.s; el("rel").value = p.r;
+    }
+    LFO_DEFS.forEach(function (d) {
+      var v = p[d.key];
+      el(d.key + "Shape").value = v[0]; setLfoRate(d.key, v[1]); el(d.key + "Depth").value = v[2];
+    });
+    var btns = document.querySelectorAll("#presets button");
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].setAttribute("aria-pressed", btns[i].getAttribute("data-preset") === name ? "true" : "false");
+    }
+    el("presetdesc").textContent = p.d;
+    applyAll();
+    if (running) { restartSource(); }
+  }
+  function clearPreset() {
+    var btns = document.querySelectorAll("#presets button");
+    for (var i = 0; i < btns.length; i++) { btns[i].setAttribute("aria-pressed", "false"); }
+    el("presetdesc").textContent = "Your own settings.";
+  }
+  function restartSource() {
+    if (el("trig").value === "off") { startSteady(); } else { stopSteady(); nextEvent = 0; }
+  }
+
+  function power() {
+    ensureAudio();
+    if (ctx.state === "suspended") { ctx.resume(); }
+    running = !running;
+    var b = el("power");
+    if (running) {
+      b.textContent = "Stop sound"; b.classList.remove("primary");
+      restartSource();
+      timer = setInterval(tick, 25);
+      el("status").textContent = "The display shows the last 15 seconds: level on top, spectrogram below.";
+    } else {
+      b.textContent = "Start sound"; b.classList.add("primary");
+      stopSteady(); clearInterval(timer);
+      el("status").textContent = "Stopped.";
+    }
+  }
+
+  // ---- drawing ----
+  var lc = el("level"), l2d = lc.getContext("2d");
+  var sc = el("spec"), s2d = sc.getContext("2d");
+  var off = document.createElement("canvas"); off.width = sc.width; off.height = sc.height;
+  var o2d = off.getContext("2d");
+  var levels = [];
+  var timeData = new Float32Array(2048), freqData = new Uint8Array(2048);
+  var STOPS = [[0, 0, 4], [59, 15, 112], [140, 41, 129], [222, 73, 104], [254, 159, 109], [252, 253, 191]];
+  function cmap(v) {
+    var x = Math.min(0.9999, Math.max(0, v)) * (STOPS.length - 1), i = Math.floor(x), f = x - i;
+    var a = STOPS[i], b = STOPS[i + 1];
+    return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
+  }
+  function dark() { return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches; }
+  var FMIN = 50, FMAX = 12000, LEFT = 44;
+  o2d.fillStyle = "#000004"; o2d.fillRect(0, 0, off.width, off.height);
+  var column = o2d.createImageData(1, off.height);
+
+  function draw() {
+    requestAnimationFrame(draw);
+    var th = dark() ? { bg: "#1c1917", grid: "#44403c", text: "#d1d5db" } : { bg: "#ffffff", grid: "#e5e7eb", text: "#6b7280" };
+    var H = off.height, W = off.width;
+    if (running && analyser) {
+      analyser.getFloatTimeDomainData(timeData);
+      var sum = 0;
+      for (var i = 0; i < timeData.length; i++) { sum += timeData[i] * timeData[i]; }
+      var db = 20 * Math.log10(Math.sqrt(sum / timeData.length) + 1e-6);
+      levels.push(db);
+      analyser.getByteFrequencyData(freqData);
+      var binHz = ctx.sampleRate / analyser.fftSize;
+      for (var y = 0; y < H; y++) {
+        var f = FMIN * Math.pow(FMAX / FMIN, 1 - y / (H - 1));
+        var c = cmap(freqData[Math.min(freqData.length - 1, Math.round(f / binHz))] / 255);
+        column.data[y * 4] = c[0]; column.data[y * 4 + 1] = c[1]; column.data[y * 4 + 2] = c[2]; column.data[y * 4 + 3] = 255;
+      }
+      o2d.drawImage(off, -1, 0);
+      o2d.putImageData(column, W - 1, 0);
+    }
+    var keep = W - LEFT;
+    if (levels.length > keep) { levels.splice(0, levels.length - keep); }
+    // spectrogram with frequency labels
+    s2d.drawImage(off, 0, 0);
+    s2d.fillStyle = "rgba(0,0,0,0.55)"; s2d.fillRect(0, 0, LEFT, H);
+    s2d.fillStyle = "#ffffff"; s2d.font = "12px system-ui, sans-serif";
+    [100, 300, 1000, 3000, 10000].forEach(function (f) {
+      var yy = (1 - Math.log(f / FMIN) / Math.log(FMAX / FMIN)) * (H - 1);
+      s2d.fillText(f >= 1000 ? (f / 1000) + "k" : String(f), 6, yy + 4);
+    });
+    s2d.fillText("Hz", 6, H - 6);
+    // level over time
+    var LW = lc.width, LH = lc.height;
+    l2d.fillStyle = th.bg; l2d.fillRect(0, 0, LW, LH);
+    var lo = -60, hi = -10, top = 20, bot = LH - 8;
+    l2d.strokeStyle = th.grid; l2d.lineWidth = 1;
+    [-50, -30].forEach(function (g) {
+      var yy = bot - (g - lo) / (hi - lo) * (bot - top);
+      l2d.beginPath(); l2d.moveTo(LEFT, yy); l2d.lineTo(LW, yy); l2d.stroke();
+      l2d.fillStyle = th.text; l2d.font = "11px system-ui, sans-serif"; l2d.fillText(g + " dB", 4, yy + 4);
+    });
+    l2d.strokeStyle = "#1f77b4"; l2d.lineWidth = 1.5; l2d.beginPath();
+    for (var k = 0; k < levels.length; k++) {
+      var x = LW - levels.length + k;
+      var yv = bot - (Math.max(lo, Math.min(hi, levels[k])) - lo) / (hi - lo) * (bot - top);
+      if (k === 0) { l2d.moveTo(x, yv); } else { l2d.lineTo(x, yv); }
+    }
+    l2d.stroke();
+    l2d.fillStyle = th.text; l2d.font = "13px system-ui, sans-serif";
+    l2d.fillText("Level over time (the horizontal dimension)", LEFT, 14);
+  }
+  draw();
+
+  // ---- wiring ----
+  el("power").addEventListener("click", power);
+  var btns = document.querySelectorAll("#presets button");
+  for (var b = 0; b < btns.length; b++) {
+    btns[b].addEventListener("click", function () { loadPreset(this.getAttribute("data-preset")); });
+  }
+  var inputs = document.querySelectorAll("input, select");
+  for (var j = 0; j < inputs.length; j++) {
+    inputs[j].addEventListener("input", function (ev) {
+      if (ev.target.id !== "vol") { clearPreset(); }
+      applyAll();
+      if (running && (ev.target.id === "src" || ev.target.id === "trig")) { restartSource(); }
+    });
+  }
+  loadPreset("waves");
+})();
+  </script>
+</body>
+</html>
