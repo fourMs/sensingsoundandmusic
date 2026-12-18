@@ -1,5 +1,9 @@
 # TODO
 
+## Open
+
+- [ARJ] On 17 December 2026 the site loaded without any interactivity: GitHub Pages served `_assets/rolldown-runtime-B0Z9INg1.js` as an empty file although the `gh-pages` branch holds it in full (901 bytes), so the module import failed. A Pages rebuild of the unchanged branch fixed it. Option: a post-deploy step in the workflow that fails if any `_assets/*.js` the front page imports is served empty. Ten `_assets/*-BvRk9kiK.js` stubs are empty in the build itself and are harmless.
+
 ## Done 2026-12-13
 
 - Acoustics: new subsection "Colour and change over time" (anchor `noise-over-time`), with the
